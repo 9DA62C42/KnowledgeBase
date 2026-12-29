@@ -276,13 +276,29 @@ npm run hooks:install     # install local Git pre-commit hook`;
         {
           isZh ? (
             <>
-              在 pull request 上以只读权限运行 <code>npm ci</code> 与 <code>npm run check</code>
-              ；不执行部署。
+              在 pull request 上以只读权限运行 <code>npm ci</code> 与 <code>npm run check</code>。
             </>
           ) : (
             <>
               Runs <code>npm ci</code> and <code>npm run check</code> on pull requests with
-              read-only permissions; it does not deploy.
+              read-only permissions.
+            </>
+          )
+        }
+      </dd>
+    </div>
+    <div>
+      <dt><code>.github/workflows/pages.yml</code></dt>
+      <dd>
+        {
+          isZh ? (
+            <>
+              在 <code>main</code> 上运行同样的检查，将通过验证的构建发布到 GitHub Pages。
+            </>
+          ) : (
+            <>
+              Runs the same checks on <code>main</code> and publishes the validated build to
+              GitHub Pages.
             </>
           )
         }

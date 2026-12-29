@@ -127,7 +127,7 @@ Work in your fork or a topic branch; avoid pushing directly to `main`.
 Do not commit `node_modules/`, `dist/`, `.astro/`, logs, local environment files, or the temporary
 token lock file (`src/data/.ai-token-usage.lock*`); they are ignored by Git. Keep local session
 records out of the repository as well. CI runs `npm ci` and `npm run check` on Node 24 for pull
-requests only and does not deploy the site.
+requests. The Pages workflow runs the same checks on `main` before publishing the verified build.
 
 ## Local development
 
@@ -295,6 +295,7 @@ site (`https://9da62c42.github.io/KnowledgeBase/`).
   notices for the Quartz graph component, d3, PixiJS, and Preact.
 - `public/favicon.svg` — original KnowledgeBase mark shared by the header brand and browser tab.
 - `.github/workflows/ci.yml` — pull-request-only, read-only validation workflow.
+- `.github/workflows/pages.yml` — validated GitHub Pages deployment from `main`.
 
 Pages are `.astro` files rather than Markdown so Info views, course data, and math can render from
 typed shared sources without adding MDX. Keep each view's copy in its bilingual component and shared
@@ -399,7 +400,7 @@ disclaimers and avoid implying official affiliation or endorsement.
 ### Math authoring conventions
 
 Course math uses the original vault conventions and renders locally at build time with
-`katex@0.16.11`; no external math CDN or font requests are used.
+`katex@0.18.2`; no external math CDN or font requests are used.
 
 - **Inline math:** `$...$` within a paragraph, rendered with `renderMathInline()` or inside
   `renderMathText()`. Use `\$` for a literal dollar sign.
@@ -729,5 +730,6 @@ requests, optional issues, and administrator or maintainer review, approval, and
 
 `npm test` runs the unit tests locally; `npm run tokens:test` runs only aggregation tests; neither
 reads or requires committed personal records. `.github/workflows/ci.yml` runs `npm ci` and
-`npm run check` on Node 24 for pull requests only. It has read-only repository permissions, does
-not publish or deploy, and does not access local user records.
+`npm run check` on Node 24 for pull requests with read-only permissions. The Pages workflow uses
+the same commands and GitHub Pages URL settings to validate the `main` build before publishing
+`dist/` through the `github-pages` environment. Neither workflow accesses local user records.

@@ -190,12 +190,12 @@ BASE_PATH=/preview npm run check  # test another subpath`;
     <div>
       <dt>
         <code>LICENSES/</code>, <code>README.md</code>, <code>CONTRIBUTING.md</code>,{' '}
-        <code>.github/workflows/ci.yml</code>
+        <code>.github/workflows/ci.yml</code>, <code>.github/workflows/pages.yml</code>
       </dt>
       <dd>
         {isZh
-          ? '许可证范围与全文、仓库文档（含 AGENTS.md 与 CLAUDE.md），以及在 pull request 上运行 npm ci 与 npm run check 的只读 CI。'
-          : 'License scope and full texts, repository docs (including AGENTS.md and CLAUDE.md), and read-only pull-request CI running npm ci and npm run check.'}
+          ? '许可证范围与全文、仓库文档（含 AGENTS.md 与 CLAUDE.md）、pull request 验证及 GitHub Pages 发布工作流。'
+          : 'License scope and full texts, repository docs (including AGENTS.md and CLAUDE.md), pull request checks, and the GitHub Pages publishing workflow.'}
       </dd>
     </div>
   </dl>
@@ -290,7 +290,8 @@ BASE_PATH=/preview npm run check  # test another subpath`;
           </li>
           <li>
             CI 在 pull request 上以 Node 24 运行 <code>npm ci</code> 与{' '}
-            <code>npm run check</code>（不部署网站）。
+            <code>npm run check</code>。GitHub Pages 工作流在 <code>main</code> 上运行同样的检查，
+            通过后发布网站。
           </li>
         </>
       ) : (
@@ -312,8 +313,8 @@ BASE_PATH=/preview npm run check  # test another subpath`;
             dated changelog entries together.
           </li>
           <li>
-            CI runs <code>npm ci</code> and <code>npm run check</code> on Node 24 for pull requests
-            (no deploy).
+            CI runs <code>npm ci</code> and <code>npm run check</code> on Node 24 for pull requests.
+            The GitHub Pages workflow runs the same checks on <code>main</code> before publishing.
           </li>
         </>
       )

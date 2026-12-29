@@ -116,7 +116,7 @@ The four stages and their 15 notes cover:
   build time, its two CDN URLs are rewritten to those local, base-aware assets, and its local
   graph path id is normalized to the trailing-slash route keys so note-local graphs resolve the
   current note. No CDN, analytics, or external fonts/scripts are loaded.
-- **Local KaTeX** (`katex@0.16.11`) renders math at build time with local CSS and font files. Pages
+- **Local KaTeX** (`katex@0.18.2`) renders math at build time with local CSS and font files. Pages
   make no external math CDN or font requests.
 - **One plain CSS file** (`src/styles/global.css`) with system serif, sans, and monospace stacks,
   light and dark themes following the system preference. Small local scripts provide the Agent
@@ -199,8 +199,16 @@ switches use `withBase()` in `src/lib/site.ts` plus the route helpers in `src/li
 `src/lib/notes.ts`, so the same build works at a domain root or below a project subpath. The
 search index URL is emitted as a base-prefixed `data-index-url`, and catalog entries store
 root-relative routes that are passed through `withBase()` by every template. Pass the same
-`BASE_PATH` to the build and to built-output checks. No Pages deployment workflow is included; CI
-is build/check only.
+`BASE_PATH` to the build and to built-output checks. The Pages workflow reads both values from
+GitHub Pages configuration and uses them for `npm run check`.
+
+### GitHub Pages deployment
+
+Set the Pages publishing source to **GitHub Actions** in repository settings. The
+`.github/workflows/pages.yml` workflow runs on pushes to `main` and can also be run manually from
+`main`. It publishes the checked `dist/` through the `github-pages` environment and verifies that
+the public homepage, favicon, and search index respond. The project site is at
+<https://9da62c42.github.io/KnowledgeBase/>.
 
 ## Layout and navigation
 
@@ -274,7 +282,7 @@ hides below `620px` so the brand and Repository link fit narrow screens.
 
 ## Local KaTeX math
 
-- `katex@0.16.11` is a local npm dependency (`package.json` / `package-lock.json`).
+- `katex@0.18.2` is a local npm dependency (`package.json` / `package-lock.json`).
   `src/layouts/BaseLayout.astro` imports `katex/dist/katex.min.css`, so Astro/Vite emits the KaTeX
   CSS and font files into `dist/_astro/`. Pages make no external CSS or font requests.
 - `src/lib/math.ts` exports `renderMathText` (paragraphs with inline and display blocks),
@@ -409,8 +417,9 @@ render as a Git-style timeline: a continuous connector line links dated entries,
 a native `<details>` disclosure that starts collapsed, showing only its date, title, and concise
 summary. Expanding an entry (click, Enter, or Space) reveals the full verified update list; the
 connector line stays intact in both collapsed and expanded states. The newest entry (2026-12-29,
-id `changelog-2026-12-29-site-alignment`) records the site-wide visual alignment and hierarchy
-pass, including numbered-list gutters, long-title wraps, Info tabs and term lists, mobile table
+id `changelog-2026-12-29-github-pages`) records the GitHub Pages publishing workflow and its public
+site checks. The same date's `changelog-2026-12-29-site-alignment` entry records visual alignment and
+hierarchy, including numbered-list gutters, long-title wraps, Info tabs and term lists, mobile table
 scrolling, live search styling, and the note-local Quartz graph path fix; the earlier 2026-12-29
 entry (`changelog-2026-12-29-study-map-list`) records the Study Map list cleanup; the
 `2026-12-27` entries record the single sidebar **All notes graph** entry, the site-wide Quartz
@@ -430,6 +439,7 @@ Internal-only changes may be omitted. Keep English and Simplified Chinese entrie
 ```text
 .
 ├── .github/workflows/ci.yml        Build/check-only CI for pull requests
+├── .github/workflows/pages.yml     Validated GitHub Pages deployment from main
 ├── LICENSES/
 │   ├── README.md                   License scope map and SPDX header convention
 │   ├── MIT.txt                     MIT license text (website code)
@@ -645,8 +655,9 @@ and embeds.
 
 `npm test` runs the unit tests locally without a build; `npm run tokens:test` runs only the
 aggregation tests. `.github/workflows/ci.yml` runs `npm ci` and `npm run check` on Node 24 for pull
-requests only. It has read-only repository permissions, does not publish or deploy, and never reads
-local user records: CI validates the committed aggregate JSON and data only.
+requests with read-only repository permissions. `.github/workflows/pages.yml` runs the same checks
+on `main` before publishing their output. Both workflows validate the committed aggregate JSON and
+data without accessing local user records.
 
 ## Contributing
 
