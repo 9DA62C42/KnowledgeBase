@@ -1,0 +1,399 @@
+---
+// SPDX-License-Identifier: MIT
+import { fieldAnchor, subjectAnchor, subjectDirectory } from '../data/catalog';
+import CatalogNoteList from './CatalogNoteList.astro';
+
+interface Props {
+  showSummaries?: boolean;
+  /** Heading level for subject names: 3 on the homepage, 2 on /subjects/. */
+  headingLevel?: 2 | 3;
+  /** Render a collapsed-by-default <details> tree (homepage) instead of the full index. */
+  collapsible?: boolean;
+}
+
+const { showSummaries = false, headingLevel = 3, collapsible = false } = Astro.props;
+---
+
+{
+  collapsible ? (
+    <div
+      class="subject-directory subject-directory--tree"
+      data-subject-directory
+      data-collapsible="subjects"
+    >
+      {subjectDirectory.map((view) => (
+        <details
+          class="subject-group nn-subject"
+          data-subject={view.subject.id}
+          data-persist-key={`subject-${view.subject.id}`}
+          data-collapsible="subject"
+        >
+          <summary class="nn-summary">
+            <span class="nn-name" id={subjectAnchor(view.subject.id)}>
+              {view.subject.name}
+            </span>
+            <span class="nn-meta">
+              {view.noteCount} {view.noteCount === 1 ? 'note' : 'notes'} · {view.fieldCount}{' '}
+              {view.fieldCount === 1 ? 'field' : 'fields'}
+            </span>
+          </summary>
+          <div class="nn-body">
+            <ul class="nn-fields">
+              {view.fields.map((fieldView) => {
+                const fieldSectionId = fieldAnchor(fieldView.field.id);
+                const fieldHeadingId = `${fieldSectionId}-name`;
+                return (
+                  <li>
+                    <details
+                      class="nn-field"
+                      id={fieldSectionId}
+                      data-field={fieldView.field.id}
+                      data-persist-key={`field-${fieldView.field.id}`}
+                      data-collapsible="field"
+                    >
+                      <summary class="nn-field-summary">
+                        <span class="nn-field-name" id={fieldHeadingId}>
+                          {fieldView.field.name}
+                        </span>
+                        <span class="nn-count">
+                          {fieldView.notes.length} {fieldView.notes.length === 1 ? 'note' : 'notes'}
+                        </span>
+                      </summary>
+                      <div class="nn-field-body">
+                        <p class="nn-blurb">{fieldView.field.description}</p>
+                        <CatalogNoteList
+                          notes={fieldView.notes}
+                          showSummaries={showSummaries}
+                          label={`${fieldView.field.name} notes in study order`}
+                        />
+                      </div>
+                    </details>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </details>
+      ))}
+    </div>
+  ) : (
+    <div class="subject-directory" data-subject-directory>
+      {subjectDirectory.map((view) => {
+        const subjectHeadingId = subjectAnchor(view.subject.id);
+        return (
+          <section
+            class="subject-group subject-group--directory"
+            data-subject={view.subject.id}
+            aria-labelledby={subjectHeadingId}
+          >
+            <div class="subject-heading">
+              {headingLevel === 2 ? (
+                <h2 class="subject-name" id={subjectHeadingId}>
+                  {view.subject.name}
+                </h2>
+              ) : (
+                <h3 class="subject-name" id={subjectHeadingId}>
+                  {view.subject.name}
+                </h3>
+              )}
+              <span class="subject-count">
+                {view.noteCount} {view.noteCount === 1 ? 'note' : 'notes'} · {view.fieldCount}{' '}
+                {view.fieldCount === 1 ? 'field' : 'fields'}
+              </span>
+            </div>
+
+            <div class="subject-fields">
+              {view.fields.map((fieldView) => {
+                const fieldSectionId = fieldAnchor(fieldView.field.id);
+                const fieldHeadingId = `${fieldSectionId}-name`;
+                return (
+                  <section
+                    class="field-card"
+                    id={fieldSectionId}
+                    aria-labelledby={fieldHeadingId}
+                    data-field={fieldView.field.id}
+                  >
+                    <div class="field-head">
+                      <div class="field-title-group">
+                        {headingLevel === 2 ? (
+                          <h3 class="field-name" id={fieldHeadingId}>
+                            {fieldView.field.name}
+                          </h3>
+                        ) : (
+                          <h4 class="field-name" id={fieldHeadingId}>
+                            {fieldView.field.name}
+                          </h4>
+                        )}
+                        <span class="field-count">
+                          {fieldView.notes.length} {fieldView.notes.length === 1 ? 'note' : 'notes'}
+                        </span>
+                      </div>
+                      <p class="field-description">{fieldView.field.description}</p>
+                    </div>
+                    <CatalogNoteList
+                      notes={fieldView.notes}
+                      showSummaries={showSummaries}
+                      label={`${fieldView.field.name} notes in study order`}
+                    />
+                  </section>
+                );
+              })}
+            </div>
+          </section>
+        );
+      })}
+    </div>
+  )
+}
+
+<style>
+  .subject-directory {
+    display: grid;
+    gap: 0.85rem;
+  }
+
+  .subject-group--directory {
+    margin-top: 0;
+  }
+
+  .subject-group--directory .subject-heading {
+    margin-bottom: 0.55rem;
+  }
+
+  .subject-group--directory .subject-name {
+    font-size: clamp(1.24rem, 2.2vw, 1.36rem);
+  }
+
+  .subject-group--directory + .subject-group--directory {
+    margin-top: 0.25rem;
+  }
+
+  .subject-fields {
+    display: grid;
+    gap: 1.1rem;
+  }
+
+  .field-card {
+    min-width: 0;
+  }
+
+  .field-card + .field-card {
+    padding-top: 1.1rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .field-head {
+    display: grid;
+    gap: 0.15rem;
+  }
+
+  .field-title-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.55rem;
+  }
+
+  .field-name {
+    margin: 0;
+    color: var(--ink);
+    font-family: var(--font-serif);
+    font-size: 1.08rem;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+
+  .field-count {
+    color: var(--ink-soft);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.02em;
+  }
+
+  .field-description {
+    max-width: 76ch;
+    margin: 0;
+    color: var(--ink-soft);
+    font-family: var(--font-serif);
+    font-size: 0.94rem;
+    line-height: 1.55;
+  }
+
+  /* Collapsible homepage tree: native <details>/<summary>, no card boxes. */
+  .subject-directory--tree {
+    display: block;
+    gap: 0;
+    border-top: 1px solid var(--line-strong);
+  }
+
+  .nn-subject {
+    margin-top: 0;
+    border-bottom: 1px solid var(--line-strong);
+  }
+
+  .nn-subject + .nn-subject {
+    margin-top: 0;
+  }
+
+  .nn-subject[open] {
+    background: var(--surface);
+  }
+
+  .nn-summary {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-height: 44px;
+    padding: 0.45rem 0.65rem;
+    list-style: none;
+    cursor: pointer;
+    box-sizing: border-box;
+  }
+
+  .nn-field-summary {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 40px;
+    padding: 0.2rem 0.35rem;
+    list-style: none;
+    cursor: pointer;
+    box-sizing: border-box;
+  }
+
+  .nn-summary::-webkit-details-marker,
+  .nn-field-summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .nn-summary::before,
+  .nn-field-summary::before {
+    content: '';
+    flex: 0 0 auto;
+    width: 0;
+    height: 0;
+    border-left: 0.36em solid var(--subject-color, var(--ink-soft));
+    border-top: 0.26em solid transparent;
+    border-bottom: 0.26em solid transparent;
+    transition: transform 0.15s ease;
+  }
+
+  .nn-field-summary::before {
+    border-left-width: 0.3em;
+    border-top-width: 0.22em;
+    border-bottom-width: 0.22em;
+  }
+
+  .nn-subject[open] > .nn-summary::before,
+  .nn-field[open] > .nn-field-summary::before {
+    transform: rotate(90deg);
+  }
+
+  .nn-summary:hover,
+  .nn-field-summary:hover {
+    background: color-mix(in srgb, var(--subject-color, var(--ink)) 8%, transparent);
+  }
+
+  .nn-summary:focus-visible,
+  .nn-field-summary:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+  }
+
+  .nn-name {
+    margin: 0;
+    color: var(--subject-color, var(--ink));
+    font-family: var(--font-serif);
+    font-size: 1.1rem;
+    font-weight: 600;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+
+  .nn-meta {
+    margin-left: auto;
+    color: var(--ink-soft);
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .nn-body {
+    padding: 0.1rem 0.65rem 0.9rem 1.45rem;
+  }
+
+  .nn-fields {
+    display: grid;
+    gap: 0.1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .nn-field-name {
+    color: var(--subject-color, var(--ink));
+    font-family: var(--font-serif);
+    font-size: 0.98rem;
+    font-weight: 600;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+
+  .nn-count {
+    color: var(--ink-soft);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .nn-field-body {
+    padding: 0 0 0.45rem 0.35rem;
+  }
+
+  .nn-blurb {
+    margin: 0.1rem 0 0.35rem;
+    color: var(--ink-soft);
+    font-family: var(--font-serif);
+    font-size: 0.9rem;
+    font-style: italic;
+    line-height: 1.55;
+  }
+
+  .nn-field-body :global(.catalog-note-list) {
+    grid-template-columns: 1fr;
+    gap: 0;
+    margin: 0.15rem 0 0;
+    padding-left: 0.75rem;
+    border-left: 2px solid
+      color-mix(in srgb, var(--subject-color, var(--line-strong)) 36%, transparent);
+  }
+
+  .nn-field-body :global(.catalog-note-item) {
+    border-bottom: 0;
+  }
+
+  .nn-field-body :global(.catalog-note-link) {
+    font-size: 0.95rem;
+  }
+
+  @media (max-width: 700px) {
+    .nn-body {
+      padding: 0.1rem 0.5rem 0.8rem 0.85rem;
+    }
+
+    .nn-summary {
+      padding-inline: 0.35rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nn-summary::before,
+    .nn-field-summary::before {
+      transition: none;
+    }
+  }
+</style>

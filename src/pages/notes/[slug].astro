@@ -1,0 +1,709 @@
+---
+// SPDX-License-Identifier: MIT
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import QuartzGraph from '../../components/graph/QuartzGraph.astro';
+import NoteBlocks from '../../components/notes/NoteBlocks.astro';
+import { algebraOneExtended, courseStages } from '../../data/algebra-1-extended';
+import { algebra1eNotes, noteStages } from '../../data/algebra-1e-notes/index.ts';
+import { publishedNotes } from '../../data/published-notes.ts';
+import type { Note } from '../../data/algebra-1e-notes/types.ts';
+import { renderNoteInline, renderNoteText } from '../../lib/notes-render';
+import {
+  COURSE_ROUTE,
+  NOTES_GRAPH_ROUTE,
+  NOTES_ROUTE,
+  NOTE_SOURCE_STATEMENT,
+  getConnections,
+  noteHref,
+  notesForStage,
+  readingMinutes,
+  stageHref,
+} from '../../lib/notes';
+import { noteNodeId } from '../../lib/notes-graph';
+import { toPlainText } from '../../lib/notes-search';
+import { withBase } from '../../lib/site';
+
+export function getStaticPaths() {
+  return publishedNotes.map((note) => ({
+    params: { slug: note.slug },
+    props: { note },
+  }));
+}
+
+interface Props {
+  note: Note;
+}
+
+const { note } = Astro.props;
+const stage = courseStages.find((item) => item.number === note.stage);
+const stageLabel = noteStages.find((item) => item.number === note.stage)?.focus ?? `Stage ${note.stage}`;
+const connections = getConnections(note.slug);
+const stageNotes = notesForStage(note.stage);
+const indexInStage = stageNotes.findIndex((item) => item.slug === note.slug);
+const previousNote = algebra1eNotes.find((item) => item.order === note.order - 1);
+const nextNote = algebra1eNotes.find((item) => item.order === note.order + 1);
+const plainSummary = toPlainText(note.summary);
+const courseMapHref = withBase(`${COURSE_ROUTE}#graph-node-${noteNodeId(note.slug)}`);
+const allNotesGraphHref = withBase(`${NOTES_GRAPH_ROUTE}?focus=${note.slug}#obsidian-graph`);
+---
+
+<BaseLayout
+  label={note.title}
+  description={plainSummary}
+  documentTitle={`${note.title} · Algebra 1/Extended · KnowledgeBase`}
+>
+  <nav class="note-crumbs math-scope" aria-label="Breadcrumb">
+    <a href={withBase(NOTES_ROUTE)}>Notes</a>
+    <span class="crumb-divider" aria-hidden="true">/</span>
+    <a href={withBase(COURSE_ROUTE)}>{algebraOneExtended.title}</a>
+    <span class="crumb-divider" aria-hidden="true">/</span>
+    <span aria-current="page">{note.title}</span>
+  </nav>
+
+  <header class="page-head note-head math-scope">
+    <p class="note-kicker">
+      Algebra 1/Extended · Stage {note.stage} · Note {note.order} of {algebra1eNotes.length}
+    </p>
+    <h1>{note.title}</h1>
+    <div class="lede note-lede">
+      <Fragment set:html={renderNoteText(note.summary, note.slug)} />
+    </div>
+    <nav class="text-links note-top-links" aria-label="Graph and note shortcuts">
+      <a href="#connections">Local graph ↓</a>
+      <a href={courseMapHref}>Course map graph →</a>
+      <a href={allNotesGraphHref}>All notes graph →</a>
+      <a href={withBase(NOTES_ROUTE)}>Notes search</a>
+    </nav>
+    <dl class="note-meta">
+      <div>
+        <dt>Stage</dt>
+        <dd>
+          <a href={withBase(stageHref(note.stage))}>
+            Stage {note.stage} — {stage?.title ?? stageLabel}
+          </a>
+          <span class="meta-note">(topic {indexInStage + 1} of {stageNotes.length})</span>
+        </dd>
+      </div>
+      <div>
+        <dt>Prerequisites</dt>
+        <dd>
+          {
+            connections.prerequisites.length > 0 ? (
+              connections.prerequisites.map((item, index) => (
+                <>
+                  {index > 0 && <span aria-hidden="true">, </span>}
+                  <a href={withBase(noteHref(item.slug))}>{item.title}</a>
+                </>
+              ))
+            ) : (
+              <span>None — start here.</span>
+            )
+          }
+        </dd>
+      </div>
+      <div>
+        <dt>Reading time</dt>
+        <dd>About {readingMinutes(note)} minutes · {note.sections.length} sections</dd>
+      </div>
+    </dl>
+  </header>
+
+  <nav class="note-toc math-scope" aria-labelledby="note-toc-title">
+    <div class="toc-head">
+      <h2 id="note-toc-title">On this page</h2>
+      <span class="toc-meta">Note {note.order} · {note.sections.length} sections</span>
+    </div>
+    <ol class="toc-list">
+      {
+        note.sections.map((section) => (
+          <li>
+            <a href={`#${section.id}`}>
+              <Fragment set:html={renderNoteInline(section.heading, note.slug)} />
+            </a>
+          </li>
+        ))
+      }
+      <li><a href="#practice">Practice</a></li>
+      <li><a href="#takeaways">Key takeaways</a></li>
+      <li><a href="#connections">Local graph and related notes</a></li>
+      <li><a href="#source">Source and license</a></li>
+    </ol>
+  </nav>
+
+  <article class="note-body math-scope">
+    {
+      note.sections.map((section) => (
+        <section id={section.id} aria-labelledby={`${section.id}-heading`}>
+          <h2 id={`${section.id}-heading`}>
+            <Fragment set:html={renderNoteInline(section.heading, note.slug)} />
+          </h2>
+          {section.blocks.map((block) => (
+            <NoteBlocks block={block} slug={note.slug} />
+          ))}
+        </section>
+      ))
+    }
+  </article>
+
+  <section id="practice" class="math-scope" aria-labelledby="practice-heading">
+    <h2 id="practice-heading">Practice</h2>
+    <p>
+      Work each exercise with paper and pencil first, then open the answer to compare your method
+      and final result.
+    </p>
+    <ol class="practice-list">
+      {
+        note.practice.map((exercise) => (
+          <li>
+            <div class="practice-prompt">
+              <Fragment set:html={renderNoteText(exercise.prompt, note.slug)} />
+            </div>
+            {exercise.hint && (
+              <div class="practice-hint">
+                <span class="practice-label">Hint</span>
+                <Fragment set:html={renderNoteText(exercise.hint, note.slug)} />
+              </div>
+            )}
+            <details class="practice-answer">
+              <summary>Show answer</summary>
+              <div class="practice-answer-body">
+                <p class="practice-label">Worked answer</p>
+                <Fragment set:html={renderNoteText(exercise.answer, note.slug)} />
+              </div>
+            </details>
+          </li>
+        ))
+      }
+    </ol>
+  </section>
+
+  <section id="takeaways" class="math-scope" aria-labelledby="takeaways-heading">
+    <h2 id="takeaways-heading">Key takeaways</h2>
+    <ul class="takeaway-list">
+      {
+        note.takeaways.map((item) => (
+          <li>
+            <Fragment set:html={renderNoteInline(item, note.slug)} />
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section id="connections" class="math-scope" aria-labelledby="connections-heading">
+    <div class="section-heading-row">
+      <h2 id="connections-heading">Local graph and related notes</h2>
+    </div>
+    <figure class="local-graph-figure">
+      <QuartzGraph
+        variant="local"
+        label={`Local graph for ${note.title}`}
+        fallbackHtml={`<p class="quartz-graph-fallback">Interactive graph needs JavaScript. <a href="#connections-relations">Note links</a> are listed below.</p>`}
+      />
+      <figcaption class="graph-credit">
+        Quartz graph · @quartz-community/graph (MIT) · d3 · PixiJS ·{' '}
+        <a href={withBase('/info/license/#license-third-party')}>Licenses</a>
+      </figcaption>
+    </figure>
+
+    <div class="relation-grid" id="connections-relations">
+      <div class="relation-group">
+        <h3>Prerequisites</h3>
+        {
+          connections.prerequisites.length > 0 ? (
+            <ul>
+              {connections.prerequisites.map((item) => (
+                <li>
+                  <a href={withBase(noteHref(item.slug))}>{item.title}</a>
+                  <span class="relation-note">{toPlainText(item.summary)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>None — start here.</p>
+          )
+        }
+      </div>
+      <div class="relation-group">
+        <h3>See also</h3>
+        {
+          connections.seeAlso.length > 0 ? (
+            <ul>
+              {connections.seeAlso.map((item) => (
+                <li>
+                  <a href={withBase(noteHref(item.slug))}>{item.title}</a>
+                  <span class="relation-note">{toPlainText(item.summary)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>No additional related notes.</p>
+          )
+        }
+      </div>
+      {
+        connections.unlocks.length > 0 && (
+          <div class="relation-group">
+            <h3>Used later in</h3>
+            <ul>
+              {connections.unlocks.map((item) => (
+                <li>
+                  <a href={withBase(noteHref(item.slug))}>{item.title}</a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )
+      }
+    </div>
+
+    <nav class="text-links" aria-label="Course links">
+      <a href={withBase('/courses/algebra-1-extended/notes/')}>Course notes index</a>
+      <a href={withBase(`${COURSE_ROUTE}#study-map`)}>Study Map</a>
+    </nav>
+  </section>
+
+  <section id="source" class="math-scope" aria-labelledby="source-heading">
+    <h2 id="source-heading">Source and license</h2>
+    <p>{NOTE_SOURCE_STATEMENT}</p>
+    <p>
+      This note is original work by <strong>KnowledgeBase contributors</strong> and is licensed
+      under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>; see
+      the <a href={withBase('/info/license/')}>license page</a> for scope and attribution details.
+    </p>
+  </section>
+
+  <nav class="note-pager math-scope" aria-label="Note navigation">
+    {
+      previousNote ? (
+        <a class="pager-link" href={withBase(noteHref(previousNote.slug))}>
+          ← Previous: {previousNote.title}
+        </a>
+      ) : (
+        <a class="pager-link" href={withBase(NOTES_ROUTE)}>← Notes</a>
+      )
+    }
+    {
+      nextNote ? (
+        <a class="pager-link pager-next" href={withBase(noteHref(nextNote.slug))}>
+          Next: {nextNote.title} →
+        </a>
+      ) : (
+        <a class="pager-link pager-next" href={withBase(COURSE_ROUTE)}>
+          Back to the course →
+        </a>
+      )
+    }
+  </nav>
+</BaseLayout>
+
+<style>
+  .math-scope {
+    --subject: #3b5f8c;
+    --subject-line: color-mix(in srgb, #3b5f8c 32%, var(--line));
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .math-scope {
+      --subject: #80a1c9;
+      --subject-line: color-mix(in srgb, #4773a9 48%, var(--line));
+    }
+  }
+
+  .note-crumbs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    margin-bottom: 0.75rem;
+    color: var(--ink-soft);
+    font-family: var(--font-sans);
+    font-size: 0.84rem;
+  }
+
+  .note-crumbs a {
+    color: var(--ink-soft);
+    text-decoration: none;
+  }
+
+  .note-crumbs a:hover {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 0.16em;
+  }
+
+  .crumb-divider {
+    color: var(--line-strong);
+  }
+
+  .note-kicker {
+    margin: 0 0 0.45rem;
+    color: var(--subject);
+    font-family: var(--font-sans);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .note-lede :global(p) {
+    margin: 0 0 0.6rem;
+    max-width: var(--reading);
+  }
+
+  .note-lede :global(p:last-child) {
+    margin-bottom: 0;
+  }
+
+  .text-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.15rem 1.35rem;
+    margin: 0.85rem 0 0;
+    font-family: var(--font-sans);
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+
+  .text-links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    text-decoration-thickness: 1px;
+  }
+
+  .note-meta {
+    display: grid;
+    gap: 0.35rem;
+    margin: 0.9rem 0 0;
+    padding: 0.85rem 0 0;
+    border-top: 1px solid var(--line);
+    font-family: var(--font-sans);
+    font-size: 0.88rem;
+    line-height: 1.5;
+  }
+
+  .note-meta > div {
+    display: grid;
+    grid-template-columns: 7.5rem minmax(0, 1fr);
+    gap: 0.2rem 0.75rem;
+  }
+
+  .note-meta dt {
+    color: var(--ink-soft);
+    font-weight: 600;
+  }
+
+  .note-meta dd {
+    margin: 0;
+    min-width: 0;
+  }
+
+  .meta-note {
+    margin-left: 0.35rem;
+    color: var(--ink-soft);
+  }
+
+  .note-toc {
+    margin-top: 1.5rem;
+    padding: 0.8rem 0 0.35rem;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .toc-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+    margin-bottom: 0.55rem;
+  }
+
+  .toc-head h2 {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+
+  .toc-meta {
+    color: var(--ink-soft);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+  }
+
+  .toc-list {
+    counter-reset: toc;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 0.1rem 1.4rem;
+    margin: 0;
+    padding-left: 0;
+    list-style: none;
+    font-family: var(--font-sans);
+    font-size: 0.9rem;
+    line-height: 1.55;
+  }
+
+  .toc-list li {
+    counter-increment: toc;
+    display: grid;
+    grid-template-columns: 1.25rem minmax(0, 1fr);
+    column-gap: 0.3rem;
+    align-items: baseline;
+    min-width: 0;
+  }
+
+  .toc-list li::before {
+    content: counter(toc) '.';
+    color: var(--ink-soft);
+    font-family: var(--font-sans);
+    font-size: 0.78rem;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  .toc-list a {
+    display: inline-block;
+    min-width: 0;
+    padding: 0.24rem 0;
+    text-decoration-color: transparent;
+    overflow-wrap: anywhere;
+  }
+
+  .toc-list a:hover {
+    text-decoration-color: currentColor;
+  }
+
+  .note-body {
+    margin-top: clamp(1.8rem, 4vw, 2.4rem);
+  }
+
+  .note-body > section {
+    margin-top: clamp(1.9rem, 4vw, 2.5rem);
+    padding-top: clamp(1.4rem, 3vw, 1.85rem);
+    border-top: 1px solid var(--line);
+  }
+
+  .note-body > section:first-child {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .note-body > section > h2 {
+    margin-bottom: 0.9rem;
+  }
+
+  .section-heading-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+    margin-bottom: 0.85rem;
+  }
+
+  .section-heading-row h2 {
+    margin: 0;
+  }
+
+  .practice-list {
+    margin: 0.5rem 0 0;
+    padding-left: 1.4rem;
+  }
+
+  .practice-list > li {
+    margin-bottom: 1.45rem;
+    padding-left: 0.25rem;
+  }
+
+  .practice-list > li::marker {
+    color: var(--subject);
+    font-family: var(--font-sans);
+    font-weight: 700;
+  }
+
+  .practice-prompt :global(p) {
+    margin-bottom: 0.55rem;
+  }
+
+  .practice-prompt :global(a.wikilink),
+  .practice-answer-body :global(a.wikilink),
+  .takeaway-list :global(a.wikilink) {
+    color: var(--link);
+    text-decoration-style: dotted;
+    text-underline-offset: 0.16em;
+  }
+
+  .practice-hint {
+    margin: 0.15rem 0 0.55rem;
+    padding: 0.35rem 0 0.35rem 0.8rem;
+    border-left: 2px solid var(--line-strong);
+    font-size: 0.95rem;
+  }
+
+  .practice-hint :global(p) {
+    display: inline;
+    margin: 0;
+  }
+
+  .practice-label {
+    margin: 0 0 0.3rem;
+    color: var(--ink-soft);
+    font-family: var(--font-sans);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+  }
+
+  .practice-hint .practice-label {
+    display: block;
+    margin-bottom: 0.1rem;
+  }
+
+  .practice-answer {
+    margin-top: 0.35rem;
+    padding: 0.3rem 0 0.1rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .practice-answer summary {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    cursor: pointer;
+    color: var(--link);
+    font-family: var(--font-sans);
+    font-size: 0.86rem;
+    font-weight: 600;
+  }
+
+  .practice-answer summary:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.16em;
+  }
+
+  .practice-answer[open] summary {
+    margin-bottom: 0.25rem;
+  }
+
+  .practice-answer-body :global(p:last-child) {
+    margin-bottom: 0;
+  }
+
+  .takeaway-list {
+    display: grid;
+    gap: 0.45rem;
+    margin: 0;
+    padding-left: 1.25rem;
+  }
+
+  .takeaway-list li::marker {
+    color: var(--subject);
+  }
+
+  .local-graph-figure {
+    margin: 1.15rem 0 1.5rem;
+  }
+
+  .graph-credit {
+    margin: 0.5rem 0 0;
+    color: var(--ink-soft);
+    font-family: var(--font-sans);
+    font-size: 0.76rem;
+    line-height: 1.5;
+  }
+
+  .relation-grid {
+    display: grid;
+    gap: 1.15rem 2rem;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    margin: 1.25rem 0 1rem;
+  }
+
+  .relation-group h3 {
+    margin: 0 0 0.45rem;
+    font-family: var(--font-sans);
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+
+  .relation-group ul {
+    margin: 0;
+    padding-left: 1.1rem;
+    max-width: none;
+    font-family: var(--font-sans);
+    font-size: 0.92rem;
+  }
+
+  .relation-group li {
+    margin-bottom: 0.5rem;
+  }
+
+  .relation-note {
+    display: block;
+    margin-top: 0.1rem;
+    color: var(--ink-soft);
+    font-family: var(--font-serif);
+    font-size: 0.9rem;
+    line-height: 1.5;
+  }
+
+  .relation-group p {
+    margin: 0;
+    color: var(--ink-soft);
+    font-family: var(--font-sans);
+    font-size: 0.92rem;
+  }
+
+  .note-pager {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.35rem 1.5rem;
+    margin-top: 1.6rem;
+    margin-bottom: 0.5rem;
+    padding-top: 0.85rem;
+    border-top: 1px solid var(--line);
+    font-family: var(--font-sans);
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+
+  .pager-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+  }
+
+  .pager-next {
+    margin-left: auto;
+    text-align: right;
+  }
+
+  @media (max-width: 720px) {
+    .note-meta > div {
+      grid-template-columns: 1fr;
+      gap: 0.05rem;
+    }
+
+    .note-pager {
+      flex-direction: column;
+    }
+
+    .pager-next {
+      margin-left: 0;
+      text-align: left;
+    }
+  }
+</style>

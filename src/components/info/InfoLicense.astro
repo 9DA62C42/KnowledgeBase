@@ -1,0 +1,284 @@
+---
+import type { InfoLang } from '../../lib/info';
+import { infoPath } from '../../lib/info';
+import { withBase } from '../../lib/site';
+
+interface Props {
+  lang: InfoLang;
+}
+
+const { lang } = Astro.props;
+const isZh = lang === 'zh-Hans';
+---
+
+<div class="page-head">
+  <h1>{isZh ? '许可证' : 'License'}</h1>
+  <p class="lede">
+    {
+      isZh
+        ? 'KnowledgeBase 按内容类型采用两种许可证。项目原创作品的版权署名为 KnowledgeBase contributors。'
+        : "KnowledgeBase uses two licenses by content type. Copyright in the project's original work is credited to KnowledgeBase contributors."
+    }
+  </p>
+</div>
+
+<section aria-labelledby="license-summary">
+  <h2 id="license-summary">{isZh ? '概览' : 'At a glance'}</h2>
+  <div class="panel license-summary">
+    <div class="panel-bar">
+      <h3 class="panel-label">
+        {isZh ? '按内容类型划分的许可证' : 'Licenses by content type'}
+      </h3>
+    </div>
+    <div class="panel-body">
+      <dl class="term-list term-list--wide">
+        <div>
+          <dt>{isZh ? '网站代码' : 'Website code'}</dt>
+          <dd>
+            <strong>MIT License</strong> — Copyright (c) 2026 KnowledgeBase contributors.
+          </dd>
+        </div>
+        <div>
+          <dt>
+            {
+              isZh
+                ? '原创笔记、课程内容、插图及生成它们的代码'
+                : 'Original notes, course lessons, illustrations, and the code that generates them'
+            }
+          </dt>
+          <dd>
+            <strong>CC BY-NC-SA 4.0</strong> — {
+              isZh ? '署名 KnowledgeBase contributors。' : 'attribution to KnowledgeBase contributors.'
+            }
+          </dd>
+        </div>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="license-code">
+  <h2 id="license-code">
+    {isZh ? '网站与基础设施代码 — MIT' : 'Website and infrastructure code — MIT'}
+  </h2>
+  <p>
+    {
+      isZh
+        ? '网站应用与基础设施代码采用 MIT 许可证，版权声明为 Copyright (c) 2026 KnowledgeBase contributors。该许可证允许使用、复制、修改、合并、发布、分发、再许可和销售软件副本，条件是在所有副本或实质性部分中包含版权声明与许可声明；软件按标准 MIT 条款“原样”提供，不附带任何担保。'
+        : 'Website application and infrastructure code is released under the MIT License, with the copyright notice Copyright (c) 2026 KnowledgeBase contributors. The license permits use, copying, modification, merging, publishing, distribution, sublicensing, and selling copies of the software when the copyright notice and permission notice are included, and the software is provided as is, without warranty of any kind, under the standard MIT terms.'
+    }
+  </p>
+  <p>
+    {
+      isZh ? (
+        <>
+          通常采用 MIT 许可证的文件包括 <code>package.json</code>、<code>astro.config.mjs</code>、
+          <code>src/lib/</code>、<code>src/layouts/</code>、<code>src/styles/</code>、共用与目录/知识图/搜索组件、
+          <code>scripts/</code> 工具与 <code>.github/</code>。<code>src/pages/</code>{' '}
+          中的页面模板同样采用 MIT；从内容文件导入的原创正文或数据源适用内容许可证。
+        </>
+      ) : (
+        <>
+          Typical MIT-covered files include <code>package.json</code>,{' '}
+          <code>astro.config.mjs</code>, <code>src/lib/</code>, <code>src/layouts/</code>,{' '}
+          <code>src/styles/</code>, shared components plus catalog, graph, and search UI,{' '}
+          <code>scripts/</code> tooling, and <code>.github/</code>. Page templates in{' '}
+          <code>src/pages/</code> are also MIT; original
+          prose or data sources imported from content files follow the content license.
+        </>
+      )
+    }
+  </p>
+  <p class="note">
+    {
+      isZh ? (
+        <>
+          本地完整文本为 <code>LICENSES/MIT.txt</code>。
+        </>
+      ) : (
+        <>
+          The local full text is <code>LICENSES/MIT.txt</code>.
+        </>
+      )
+    }
+  </p>
+  <div class="link-row">
+    <a class="button-link" href="https://opensource.org/license/mit" rel="noreferrer">
+      {isZh ? 'MIT 许可证官方文本' : 'Official MIT license text'}{' '}
+      <span class="ext" aria-hidden="true">↗</span>
+      <span class="visually-hidden">{isZh ? '（外部链接）' : ' (external link)'}</span>
+    </a>
+  </div>
+</section>
+
+<section aria-labelledby="license-content">
+  <h2 id="license-content">
+    {
+      isZh
+        ? '笔记、课程内容、插图与内容生成代码 — CC BY-NC-SA 4.0'
+        : 'Notes, lessons, illustrations, and content-generation code — CC BY-NC-SA 4.0'
+    }
+  </h2>
+  <p>
+    {
+      isZh
+        ? '原创笔记、课程内容、插图及生成它们的代码采用 Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International（CC BY-NC-SA 4.0）许可证，署名 KnowledgeBase contributors。你可以为非商业目的共享和改编这些内容，前提是适当署名 KnowledgeBase contributors、附上许可证链接、注明是否做出改动，并以相同许可证共享改编作品。'
+        : 'Original notes, course lessons, illustrations, and the code that generates them are licensed under Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0), with attribution to KnowledgeBase contributors. You may share and adapt the material for non-commercial purposes when you give appropriate credit to KnowledgeBase contributors, link to the license, indicate any changes, and share adaptations under the same license.'
+    }
+  </p>
+  <p>
+    {
+      isZh ? (
+        <>
+          适用范围示例包括 <code>src/data/algebra-1-extended.ts</code>、
+          <code>src/data/algebra-1e-notes/</code>（15 篇独立笔记）、
+          <code>src/data/published-notes.ts</code>、<code>src/data/catalog.ts</code>、
+          <code>src/components/info/</code> 中的原创 Info 文案、<code>public/favicon.svg</code>、README、
+          CONTRIBUTING、AGENTS.md、CLAUDE.md 与更新日志文本，以及未来用于生成笔记或插图的脚本。
+        </>
+      ) : (
+        <>
+          Scope examples include <code>src/data/algebra-1-extended.ts</code>,{' '}
+          <code>src/data/algebra-1e-notes/</code> (15 standalone notes),{' '}
+          <code>src/data/published-notes.ts</code>, <code>src/data/catalog.ts</code>, original Info
+          prose in{' '}
+          <code>src/components/info/</code>, <code>public/favicon.svg</code>, README, CONTRIBUTING,
+          AGENTS.md, CLAUDE.md, and changelog text, and future scripts that generate notes or illustrations.
+        </>
+      )
+    }
+  </p>
+  <p class="note">
+    {
+      isZh ? (
+        <>
+          本地完整文本为 <code>LICENSES/CC-BY-NC-SA-4.0.txt</code>。
+        </>
+      ) : (
+        <>
+          The local full text is <code>LICENSES/CC-BY-NC-SA-4.0.txt</code>.
+        </>
+      )
+    }
+  </p>
+  <div class="link-row">
+    <a
+      class="button-link"
+      href="https://creativecommons.org/licenses/by-nc-sa/4.0/"
+      rel="noreferrer"
+    >
+      {isZh ? 'CC BY-NC-SA 4.0 许可证摘要' : 'CC BY-NC-SA 4.0 license summary'}{' '}
+      <span class="ext" aria-hidden="true">↗</span>
+      <span class="visually-hidden">{isZh ? '（外部链接）' : ' (external link)'}</span>
+    </a>
+    <a
+      class="button-link"
+      href="https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode.en"
+      rel="noreferrer"
+    >
+      {isZh ? 'CC BY-NC-SA 4.0 法律文本' : 'CC BY-NC-SA 4.0 legal code'}{' '}
+      <span class="ext" aria-hidden="true">↗</span>
+      <span class="visually-hidden">{isZh ? '（外部链接）' : ' (external link)'}</span>
+    </a>
+  </div>
+</section>
+
+<section aria-labelledby="license-third-party">
+  <h2 id="license-third-party">
+    {isZh ? '第三方素材与依赖' : 'Third-party material and dependencies'}
+  </h2>
+  <p>
+    {
+      isZh ? (
+        <>
+          第三方笔记、图片、引文或数据保留各自的许可证与署名，署名信息列在对应素材处。npm
+          依赖以及 <code>node_modules/</code> 下的其他第三方包沿用各自的许可证，不在本项目的 MIT 或
+          CC BY-NC-SA 4.0 许可证覆盖范围内。全站与单篇笔记页的笔记图使用 Quartz Community 的{' '}
+          <code>@quartz-community/graph</code> 0.1.0（MIT）以及本地 d3（ISC）与 PixiJS（MIT）
+          构建（Preact MIT 运行时随组件打包/内联）；许可证文本保存在{' '}
+          <code>LICENSES/third-party/</code>，本地 d3/PixiJS 构建副本位于{' '}
+          <code>public/vendor/quartz-graph/</code>。
+        </>
+      ) : (
+        <>
+          Third-party notes, images, quotations, or data retain their own licenses and attribution,
+          listed alongside the material. npm dependencies and other third-party packages under{' '}
+          <code>node_modules/</code> keep their own licenses and are not covered by KnowledgeBase's
+          MIT or CC BY-NC-SA 4.0 licenses. The site-wide and note-local notes graphs use Quartz
+          Community's <code>@quartz-community/graph</code> 0.1.0 (MIT) with local d3 (ISC) and PixiJS (MIT)
+          builds (the Preact MIT runtime is bundled/inlined with the component); the license texts
+          are in <code>LICENSES/third-party/</code> and the local d3/PixiJS build copies are under
+          <code>public/vendor/quartz-graph/</code>.
+        </>
+      )
+    }
+  </p>
+</section>
+
+<section aria-labelledby="license-files">
+  <h2 id="license-files">{isZh ? '许可证文件与约定' : 'License files and conventions'}</h2>
+  <dl class="term-list term-list--wide">
+    <div>
+      <dt><code>LICENSES/MIT.txt</code></dt>
+      <dd>{isZh ? 'MIT 许可证完整文本。' : 'Full MIT license text.'}</dd>
+    </div>
+    <div>
+      <dt><code>LICENSES/CC-BY-NC-SA-4.0.txt</code></dt>
+      <dd>{isZh ? 'CC BY-NC-SA 4.0 法律文本完整版。' : 'Full CC BY-NC-SA 4.0 legal text.'}</dd>
+    </div>
+    <div>
+      <dt><code>LICENSES/README.md</code></dt>
+      <dd>{isZh ? '授权范围对照表与署名摘要。' : 'Scope map and attribution summary.'}</dd>
+    </div>
+    <div>
+      <dt><code>LICENSES/third-party/</code></dt>
+      <dd>
+        {isZh
+          ? 'Quartz 图组件、d3、PixiJS 与 Preact 的许可证文本。'
+          : 'License texts for the Quartz graph component, d3, PixiJS, and Preact.'}
+      </dd>
+    </div>
+  </dl>
+  <p>
+    {
+      isZh ? (
+        <>
+          文件可以带有 SPDX 标识头：代码使用{' '}
+          <code>SPDX-License-Identifier: MIT</code>，原创内容使用{' '}
+          <code>SPDX-License-Identifier: CC-BY-NC-SA-4.0</code>。
+        </>
+      ) : (
+        <>
+          Files may carry an SPDX header: <code>SPDX-License-Identifier: MIT</code> for code or{' '}
+          <code>SPDX-License-Identifier: CC-BY-NC-SA-4.0</code> for original content.
+        </>
+      )
+    }
+  </p>
+  <p>
+    {
+      isZh
+        ? '内容生成脚本与所生成的内容放在一起，或放入有文档说明的内容目录中。'
+        : 'Content-generation scripts live with the content they produce or under a documented content directory.'
+    }
+  </p>
+  <div class="link-row">
+    <a class="button-link" href={withBase(infoPath(lang, 'changelog'))}>
+      {isZh ? '更新日志' : 'Changelog'} <span aria-hidden="true">→</span>
+    </a>
+  </div>
+</section>
+
+<style>
+  .license-summary .term-list {
+    margin: 0;
+  }
+
+  .license-summary .term-list dt {
+    color: var(--ink-soft);
+    font-family: var(--font-sans);
+    font-size: 0.9rem;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+</style>

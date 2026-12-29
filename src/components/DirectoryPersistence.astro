@@ -1,0 +1,46 @@
+---
+// SPDX-License-Identifier: MIT
+// Progressive enhancement: remember open/closed directory disclosures across
+// visits. Without JavaScript the native <details> elements keep their HTML
+// default state and remain fully keyboard operable.
+---
+
+<script is:inline>
+  (() => {
+    const STORAGE_KEY = 'kb-home-directory';
+    const init = () => {
+      const items = document.querySelectorAll('details[data-persist-key]');
+      if (!items.length) return;
+      let saved = {};
+      try {
+        const raw = window.localStorage.getItem(STORAGE_KEY);
+        if (raw) saved = JSON.parse(raw) || {};
+      } catch (error) {
+        saved = {};
+      }
+      items.forEach((item) => {
+        const key = item.getAttribute('data-persist-key');
+        if (!key) return;
+        if (Object.prototype.hasOwnProperty.call(saved, key)) {
+          item.open = Boolean(saved[key]);
+        }
+        item.addEventListener('toggle', () => {
+          try {
+            let current = {};
+            const raw = window.localStorage.getItem(STORAGE_KEY);
+            if (raw) current = JSON.parse(raw) || {};
+            current[key] = item.open;
+            window.localStorage.setItem(STORAGE_KEY, JSON.stringify(current));
+          } catch (error) {
+            // Storage is optional; the native details toggle keeps working.
+          }
+        });
+      });
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', init, { once: true });
+    } else {
+      init();
+    }
+  })();
+</script>

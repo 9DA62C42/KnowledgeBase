@@ -1,0 +1,714 @@
+---
+// SPDX-License-Identifier: MIT
+// Course-scoped course map graph: the existing SVG map with stage highlight,
+// edge toggles, zoom, hover/focus tracing, deep links, and a complete text
+// directory fallback. Rendered on the course's Study Map page.
+import GraphSvg from './GraphSvg.astro';
+import type { Note, NoteStage } from '../../data/algebra-1e-notes/types.ts';
+import { buildNoteGraph } from '../../lib/notes-graph';
+import { getConnections, noteHref } from '../../lib/notes';
+import { toPlainText } from '../../lib/notes-search';
+import { withBase } from '../../lib/site';
+
+interface Props {
+  course: {
+    title: string;
+    href: string;
+    slug: string;
+  };
+  notes: Note[];
+  stages: NoteStage[];
+  notesHref?: string;
+}
+
+const { course, notes, stages, notesHref } = Astro.props;
+const graph = buildNoteGraph(notes, stages, {
+  label: course.title,
+  href: course.href,
+  slug: course.slug,
+});
+const sortedStages = [...stages].sort((a, b) => a.number - b.number);
+const sortedNotes = [...notes].sort(
+  (a, b) => a.order - b.order || a.slug.localeCompare(b.slug),
+);
+const courseBase = course.href.endsWith('/') ? course.href : `${course.href}/`;
+const stageRoute = (slug: string) => withBase(`${courseBase}${slug}/`);
+const resolvedNotesHref = withBase(notesHref ?? `${courseBase}notes/`);
+const totalEdges = graph.edges.length;
+---
+
+<section
+  id="course-map"
+  class="math-scope course-map-section"
+  aria-labelledby="course-map-heading"
+  data-graph-page
+  data-course-map={course.slug}
+>
+  <div class="section-heading-row">
+    <h2 id="course-map-heading">Course map graph</h2>
+    <p class="graph-count">
+      {graph.nodes.length} nodes · {totalEdges} links
+    </p>
+  </div>
+
+  <div class="graph-toolbar" data-graph-toolbar hidden>
+    <fieldset class="toolbar-group">
+      <legend>Highlight stage</legend>
+      <div class="chip-row">
+        <button type="button" class="chip" data-stage-choice="all" aria-pressed="true">
+          All
+        </button>
+        {
+          sortedStages.map((stage) => (
+            <button
+              type="button"
+              class="chip"
+              data-stage-choice={String(stage.number)}
+              aria-pressed="false"
+            >
+              Stage {stage.number}
+            </button>
+          ))
+        }
+      </div>
+    </fieldset>
+    <fieldset class="toolbar-group">
+      <legend>Show links</legend>
+      <div class="toggle-row">
+        <label class="toggle">
+          <input type="checkbox" checked data-edge-toggle="structural" />
+          <span>Stage links</span>
+        </label>
+        <label class="toggle">
+          <input type="checkbox" checked data-edge-toggle="prerequisite" />
+          <span>Prerequisites</span>
+        </label>
+        <label class="toggle">
+          <input type="checkbox" checked data-edge-toggle="see-also" />
+          <span>See also</span>
+        </label>
+      </div>
+    </fieldset>
+    <fieldset class="toolbar-group">
+      <legend>Zoom</legend>
+      <div class="chip-row">
+        <button type="button" class="chip" data-zoom="in" aria-label="Zoom in">Zoom in +</button>
+        <button type="button" class="chip" data-zoom="out" aria-label="Zoom out">Zoom out −</button>
+        <button type="button" class="chip" data-zoom="reset">Reset view</button>
+      </div>
+    </fieldset>
+  </div>
+
+  <p class="graph-status" role="status" aria-live="polite" data-graph-status>
+    Showing all {graph.nodes.length} nodes and {totalEdges} links.
+  </p>
+
+  <figure class="graph-figure">
+    <div
+      class="graph-scroll"
+      tabindex="0"
+      role="region"
+      aria-label={`Scrollable ${course.title} course map graph`}
+    >
+      <GraphSvg graph={graph} courseTitle={course.title} />
+    </div>
+    <p class="graph-scroll-hint">Scroll horizontally to explore the full map on a narrow screen.</p>
+  </figure>
+
+  <ul class="graph-legend" aria-label="Graph legend">
+    <li><span class="legend-dot legend-dot--course" aria-hidden="true"></span> Course</li>
+    <li><span class="legend-dot legend-dot--stage" aria-hidden="true"></span> Stage</li>
+    <li><span class="legend-dot legend-dot--note" aria-hidden="true"></span> Note</li>
+    <li><span class="legend-line legend-line--structural" aria-hidden="true"></span> Course / stage link</li>
+    <li><span class="legend-line legend-line--prereq" aria-hidden="true"></span> Prerequisite (points forward)</li>
+    <li><span class="legend-line legend-line--see" aria-hidden="true"></span> See Also / inline link</li>
+  </ul>
+  <nav class="text-links" aria-label="Course map links">
+    <a href="#course-map-directory">Course map directory ↓</a>
+    <a href={resolvedNotesHref}>All notes</a>
+  </nav>
+
+  <div
+    id="course-map-directory"
+    class="course-map-directory"
+    aria-labelledby="course-map-directory-heading"
+  >
+    <h3 id="course-map-directory-heading">Course map directory</h3>
+    <p class="directory-course">
+      <strong>Course:</strong>{' '}
+      <a href={withBase(course.href)}>{course.title}</a>
+      <span class="directory-note-inline">
+        — {sortedStages.length} stages and {sortedNotes.length} study notes.
+      </span>
+    </p>
+
+    {
+      sortedStages.map((stage) => {
+        const stageNotes = sortedNotes.filter((note) => note.stage === stage.number);
+        return (
+          <div
+            class="directory-stage"
+            id={`dir-stage-${stage.number}`}
+            role="group"
+            aria-labelledby={`dir-stage-${stage.number}-heading`}
+          >
+            <div class="directory-stage-head">
+              <h4 id={`dir-stage-${stage.number}-heading`}>
+                <a href={stageRoute(stage.slug)}>
+                  Stage {stage.number} — {stage.focus}
+                </a>
+              </h4>
+              <span class="directory-count">{stageNotes.length} notes</span>
+            </div>
+            <ol class="directory-list">
+              {stageNotes.map((note) => {
+                const connections = getConnections(note.slug);
+                const mention = (items: Note[]) =>
+                  items.map((item, index) => (
+                    <>
+                      {index > 0 && <span aria-hidden="true">, </span>}
+                      <a href={withBase(noteHref(item.slug))}>{item.title}</a>
+                    </>
+                  ));
+                return (
+                  <li id={`dir-note-${note.slug}`} data-directory-note={note.slug}>
+                    <a class="directory-note-title" href={withBase(noteHref(note.slug))}>
+                      <span class="directory-number" aria-hidden="true">
+                        {note.order}.
+                      </span>
+                      <span class="directory-note-text">{note.title}</span>
+                    </a>
+                    <span class="directory-note">{toPlainText(note.summary)}</span>
+                    <span class="directory-relations">
+                      <span class="relation-label">Prerequisites:</span>{' '}
+                      {connections.prerequisites.length > 0
+                        ? mention(connections.prerequisites)
+                        : 'none'}
+                      {' · '}
+                      <span class="relation-label">See also:</span>{' '}
+                      {connections.seeAlso.length > 0 ? mention(connections.seeAlso) : 'none'}
+                      {connections.unlocks.length > 0 && (
+                        <>
+                          {' · '}
+                          <span class="relation-label">Used later in:</span>{' '}
+                          {mention(connections.unlocks)}
+                        </>
+                      )}
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+        );
+      })
+    }
+
+    <nav class="text-links" aria-label="Course map directory links">
+      <a href={`${withBase(course.href)}#study-map`}>Study Map ↑</a>
+      <a href={resolvedNotesHref}>All notes ({sortedNotes.length})</a>
+    </nav>
+  </div>
+</section>
+
+<script>
+  const section = document.querySelector<HTMLElement>('[data-graph-page]');
+
+  if (section) {
+    const svg = section.querySelector<SVGSVGElement>('[data-graph-svg]');
+    const toolbar = section.querySelector<HTMLElement>('[data-graph-toolbar]');
+    const status = section.querySelector<HTMLElement>('[data-graph-status]');
+    const stageButtons = Array.from(section.querySelectorAll<HTMLButtonElement>('[data-stage-choice]'));
+    const edgeToggles = Array.from(section.querySelectorAll<HTMLInputElement>('[data-edge-toggle]'));
+    const zoomButtons = Array.from(section.querySelectorAll<HTMLButtonElement>('[data-zoom]'));
+
+    if (svg && toolbar) {
+      toolbar.hidden = false;
+
+      const graphWidth = Number(svg.dataset.graphWidth ?? 1200);
+      const graphHeight = Number(svg.dataset.graphHeight ?? 620);
+      const initialViewBox = svg.getAttribute('viewBox') ?? `0 0 ${graphWidth} ${graphHeight}`;
+      const initialView = { x: 0, y: 0, w: graphWidth, h: graphHeight };
+      let view = { ...initialView };
+
+      const nodes = Array.from(svg.querySelectorAll<SVGElement>('.graph-node'));
+      const edges = Array.from(svg.querySelectorAll<SVGElement>('.graph-edge'));
+      const nodeIds = new Set(nodes.map((node) => node.dataset.nodeId ?? ''));
+      const totalNodes = nodes.length;
+      const totalEdges = edges.length;
+      let activeStage: number | null = null;
+      let hoveredNode: string | null = null;
+      const nodeById = new Map(nodes.map((node) => [node.dataset.nodeId ?? '', node]));
+
+      const applyView = () => {
+        svg.setAttribute('viewBox', `${view.x.toFixed(1)} ${view.y.toFixed(1)} ${view.w.toFixed(1)} ${view.h.toFixed(1)}`);
+      };
+
+      const zoom = (factor: number) => {
+        const nextW = Math.min(graphWidth * 1.45, Math.max(graphWidth * 0.42, view.w * factor));
+        const nextH = (nextW / view.w) * view.h;
+        const centerX = view.x + view.w / 2;
+        const centerY = view.y + view.h / 2;
+        view = { x: centerX - nextW / 2, y: centerY - nextH / 2, w: nextW, h: nextH };
+        applyView();
+      };
+
+      const resetHighlighting = () => {
+        for (const node of nodes) node.classList.remove('is-dimmed', 'is-active');
+        for (const edge of edges) edge.classList.remove('is-dimmed', 'is-active');
+        svg.classList.remove('is-filtering');
+      };
+
+      const updateStatus = () => {
+        if (!status) return;
+        if (activeStage !== null) {
+          const stageNodes = nodes.filter(
+            (node) => node.dataset.nodeKind === 'stage' && Number(node.dataset.stage) === activeStage,
+          ).length;
+          const noteNodes = nodes.filter(
+            (node) => node.dataset.nodeKind === 'note' && Number(node.dataset.stage) === activeStage,
+          ).length;
+          status.textContent = `Stage ${activeStage} highlighted: ${noteNodes} notes and ${stageNodes} stage node; other nodes are dimmed.`;
+        } else if (hoveredNode) {
+          const node = nodeById.get(hoveredNode);
+          const label = node?.querySelector('.graph-node-label')?.textContent?.trim() ?? 'this node';
+          status.textContent = `Tracing connections for ${label}. Related nodes and links are highlighted.`;
+        } else {
+          status.textContent = `Showing all ${totalNodes} nodes and ${totalEdges} links.`;
+        }
+      };
+
+      const applyStageHighlight = () => {
+        resetHighlighting();
+        if (activeStage === null) {
+          updateStatus();
+          return;
+        }
+        svg.classList.add('is-filtering');
+        const keepNodes = new Set<string>();
+        for (const node of nodes) {
+          const isStageNode = node.dataset.nodeKind === 'stage' && Number(node.dataset.stage) === activeStage;
+          const isStageNote = node.dataset.nodeKind === 'note' && Number(node.dataset.stage) === activeStage;
+          const isCourse = node.dataset.nodeKind === 'course';
+          if (isStageNode || isStageNote) keepNodes.add(node.dataset.nodeId ?? '');
+          if (!(isStageNode || isStageNote || isCourse)) node.classList.add('is-dimmed');
+          if (isStageNode || isStageNote) node.classList.add('is-active');
+        }
+        for (const edge of edges) {
+          const source = edge.dataset.source ?? '';
+          const target = edge.dataset.target ?? '';
+          const keepEdge = keepNodes.has(source) && keepNodes.has(target) && edge.dataset.kind !== 'contains';
+          const courseToStage = edge.dataset.kind === 'contains' && target === `stage-${activeStage}`;
+          if (keepEdge || courseToStage) edge.classList.add('is-active');
+          else edge.classList.add('is-dimmed');
+        }
+        updateStatus();
+      };
+
+      const applyHoverHighlight = (nodeId: string | null) => {
+        hoveredNode = nodeId;
+        if (activeStage !== null) return;
+        resetHighlighting();
+        if (!nodeId) {
+          updateStatus();
+          return;
+        }
+        svg.classList.add('is-filtering');
+        const neighbourIds = new Set<string>([nodeId]);
+        const activeEdgeIds = new Set<string>();
+        for (const edge of edges) {
+          if (edge.dataset.source === nodeId || edge.dataset.target === nodeId) {
+            activeEdgeIds.add(edge.dataset.edgeId ?? '');
+            neighbourIds.add(edge.dataset.source ?? '');
+            neighbourIds.add(edge.dataset.target ?? '');
+          }
+        }
+        for (const node of nodes) {
+          const id = node.dataset.nodeId ?? '';
+          if (!neighbourIds.has(id)) node.classList.add('is-dimmed');
+          else if (id === nodeId) node.classList.add('is-active');
+        }
+        for (const edge of edges) {
+          if (activeEdgeIds.has(edge.dataset.edgeId ?? '')) edge.classList.add('is-active');
+          else edge.classList.add('is-dimmed');
+        }
+        updateStatus();
+      };
+
+      for (const button of stageButtons) {
+        button.addEventListener('click', () => {
+          const value = button.dataset.stageChoice ?? 'all';
+          activeStage = value === 'all' ? null : Number(value);
+          for (const other of stageButtons) other.setAttribute('aria-pressed', String(other === button));
+          applyStageHighlight();
+        });
+      }
+
+      for (const toggle of edgeToggles) {
+        const kind = toggle.dataset.edgeToggle ?? '';
+        const className = `hide-${kind}`;
+        toggle.addEventListener('change', () => svg.classList.toggle(className, !toggle.checked));
+      }
+
+      for (const button of zoomButtons) {
+        button.addEventListener('click', () => {
+          const action = button.dataset.zoom;
+          if (action === 'in') zoom(0.82);
+          else if (action === 'out') zoom(1.22);
+          else {
+            view = { ...initialView };
+            svg.setAttribute('viewBox', initialViewBox);
+          }
+        });
+      }
+
+      for (const node of nodes) {
+        const id = node.dataset.nodeId ?? '';
+        node.addEventListener('mouseenter', () => applyHoverHighlight(id));
+        node.addEventListener('mouseleave', () => {
+          if (hoveredNode === id) applyHoverHighlight(null);
+        });
+        node.addEventListener('focus', () => applyHoverHighlight(id));
+        node.addEventListener('blur', () => {
+          if (hoveredNode === id) applyHoverHighlight(null);
+        });
+      }
+
+      const hash = window.location.hash;
+      const match = hash.match(/^#graph-node-(note-.+|stage-\d+|course)$/);
+      if (match && nodeIds.has(match[1])) applyHoverHighlight(match[1]);
+    }
+  }
+</script>
+
+<style>
+  .math-scope {
+    --subject: #3b5f8c;
+    --subject-line: color-mix(in srgb, #3b5f8c 32%, var(--line));
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .math-scope {
+      --subject: #80a1c9;
+      --subject-line: color-mix(in srgb, #4773a9 48%, var(--line));
+    }
+  }
+
+  .text-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.15rem 1.35rem;
+    margin: 0.85rem 0 0;
+    font-family: var(--font-sans);
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+
+  .text-links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+  }
+
+  .section-heading-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+  }
+
+  .section-heading-row h2 {
+    margin-bottom: 0.35rem;
+  }
+
+  .graph-count {
+    margin: 0 0 0.75rem;
+    color: var(--ink-soft);
+    font-family: var(--font-sans);
+    font-size: 0.86rem;
+  }
+
+  .graph-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.65rem 1.75rem;
+    margin: 0.85rem 0 0.5rem;
+    padding: 0.65rem 0;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    font-family: var(--font-sans);
+  }
+
+  .graph-toolbar[hidden] {
+    display: none;
+  }
+
+  .toolbar-group {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+  }
+
+  .toolbar-group legend {
+    margin-bottom: 0.35rem;
+    padding: 0;
+    color: var(--ink-soft);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .chip-row,
+  .toggle-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+  }
+
+  .chip {
+    min-height: 34px;
+    padding: 0.25rem 0.62rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .chip:hover {
+    border-color: var(--line-strong);
+    background: var(--surface-muted);
+  }
+
+  .chip[aria-pressed="true"] {
+    border-color: var(--subject);
+    background: color-mix(in srgb, var(--subject) 10%, transparent);
+    color: var(--ink);
+  }
+
+  .toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.32rem;
+    min-height: 34px;
+    padding: 0.15rem 0.25rem;
+    font-size: 0.82rem;
+    cursor: pointer;
+  }
+
+  .toggle input {
+    margin: 0;
+    accent-color: var(--subject);
+  }
+
+  .graph-status {
+    margin: 0.5rem 0 0.75rem;
+    color: var(--ink-soft);
+    font-family: var(--font-sans);
+    font-size: 0.84rem;
+    line-height: 1.5;
+  }
+
+  .graph-figure {
+    margin: 0.6rem 0 0.9rem;
+  }
+
+  .graph-scroll {
+    overflow-x: auto;
+    padding: 0.5rem 0.5rem 0.3rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .graph-scroll:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  .graph-scroll :global(.kb-graph.hide-structural .graph-edge--contains),
+  .graph-scroll :global(.kb-graph.hide-structural .graph-edge--covers),
+  .graph-scroll :global(.kb-graph.hide-prerequisite .graph-edge--prerequisite),
+  .graph-scroll :global(.kb-graph.hide-see-also .graph-edge--see-also) {
+    display: none;
+  }
+
+  .graph-scroll-hint {
+    display: none;
+    margin: 0.35rem 0 0;
+    color: var(--ink-soft);
+    font-family: var(--font-sans);
+    font-size: 0.8rem;
+  }
+
+  .graph-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 1.1rem;
+    margin: 0.75rem 0 0;
+    padding: 0;
+    list-style: none;
+    color: var(--ink-soft);
+    font-family: var(--font-sans);
+    font-size: 0.78rem;
+  }
+
+  .graph-legend li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .legend-dot {
+    display: inline-block;
+    width: 11px;
+    height: 11px;
+    border-radius: 999px;
+    border: 2px solid var(--ink-soft);
+    background: var(--paper);
+  }
+
+  .legend-dot--course {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .legend-dot--stage {
+    background: var(--surface);
+    border-color: var(--subject);
+  }
+
+  .legend-line {
+    display: inline-block;
+    width: 24px;
+    height: 0;
+    border-top: 2px solid var(--line-strong);
+  }
+
+  .legend-line--prereq {
+    border-top-color: var(--accent);
+  }
+
+  .legend-line--see {
+    border-top: 2px dashed var(--link);
+  }
+
+  .course-map-directory {
+    margin-top: 1.35rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--line-strong);
+  }
+
+  .course-map-directory > h3 {
+    margin: 0 0 0.25rem;
+    font-size: 1.15rem;
+  }
+
+  .directory-course {
+    margin: 0.5rem 0 0;
+  }
+
+  .directory-note-inline {
+    color: var(--ink-soft);
+  }
+
+  .directory-stage {
+    margin-top: 1.25rem;
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .directory-stage-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.2rem 1rem;
+    margin-bottom: 0.25rem;
+  }
+
+  .directory-stage-head h4 {
+    margin: 0;
+    font-size: 1.08rem;
+  }
+
+  .directory-count {
+    color: var(--ink-soft);
+    font-family: var(--font-sans);
+    font-size: 0.8rem;
+  }
+
+  .directory-list {
+    margin: 0.25rem 0 0;
+    padding: 0;
+    list-style: none;
+    max-width: none;
+  }
+
+  .directory-list > li {
+    padding: 0.7rem 0 0.75rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .directory-list > li:first-child {
+    border-top: 0;
+  }
+
+  .directory-number {
+    color: var(--subject);
+    font-family: var(--font-sans);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .directory-note-title {
+    display: grid;
+    grid-template-columns: 1.9rem minmax(0, 1fr);
+    column-gap: 0.35rem;
+    align-items: baseline;
+    font-family: var(--font-serif);
+    font-size: 1.02rem;
+    font-weight: 600;
+  }
+
+  .directory-note-text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .directory-note {
+    display: block;
+    margin-top: 0.15rem;
+    color: var(--ink-soft);
+  }
+
+  .directory-relations {
+    display: block;
+    margin-top: 0.25rem;
+    color: var(--ink-soft);
+    font-family: var(--font-sans);
+    font-size: 0.82rem;
+    line-height: 1.55;
+  }
+
+  .relation-label {
+    font-weight: 600;
+  }
+
+  @media (max-width: 720px) {
+    .graph-scroll-hint {
+      display: block;
+    }
+  }
+</style>

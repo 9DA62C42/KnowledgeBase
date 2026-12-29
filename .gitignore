@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.astro/
+.DS_Store
+*.log
+.env
+.env.*
+src/data/.ai-token-usage.lock*
+
+public/vendor/quartz-graph/

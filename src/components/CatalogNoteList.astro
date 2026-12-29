@@ -1,0 +1,117 @@
+---
+// SPDX-License-Identifier: MIT
+import type { CatalogNote } from '../data/catalog';
+import { renderMathText } from '../lib/math';
+import { withBase } from '../lib/site';
+
+interface Props {
+  notes: CatalogNote[];
+  /** Optional catalog summary under each title (kept off by default for compact indexes). */
+  showSummaries?: boolean;
+  /** Accessible label for the ordered list. */
+  label?: string;
+}
+
+const { notes, showSummaries = false, label } = Astro.props;
+---
+
+<ol class="catalog-note-list" aria-label={label}>
+  {
+    notes.map((note) => (
+      <li class="catalog-note-item" data-note-slug={note.slug} data-note-order={note.order}>
+        <a class="catalog-note-link" href={withBase(note.href)}>
+          <span class="catalog-note-order" aria-hidden="true">
+            {note.order}
+          </span>
+          <span class="catalog-note-title">{note.title}</span>
+        </a>
+        {showSummaries && (
+          <div class="catalog-note-summary">
+            <Fragment set:html={renderMathText(note.summary)} />
+          </div>
+        )}
+      </li>
+    ))
+  }
+</ol>
+
+<style>
+  .catalog-note-list {
+    display: block;
+    margin: 0.55rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .catalog-note-item {
+    min-width: 0;
+    padding: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .catalog-note-link {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.55rem;
+    min-height: 40px;
+    padding: 0.42rem 0;
+    box-sizing: border-box;
+    color: var(--link);
+    font-family: var(--font-serif);
+    font-size: 1rem;
+    font-weight: 500;
+    line-height: 1.45;
+    text-decoration: none;
+  }
+
+  .catalog-note-order {
+    flex: none;
+    min-width: 1.45rem;
+    padding-top: 0.08rem;
+    color: var(--ink-soft);
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    letter-spacing: 0.01em;
+    line-height: 1.45;
+    text-align: right;
+  }
+
+  .catalog-note-title {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    text-decoration-line: underline;
+    text-decoration-color: color-mix(in srgb, var(--link) 45%, transparent);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.16em;
+  }
+
+  .catalog-note-link:hover .catalog-note-title {
+    text-decoration-color: currentColor;
+  }
+
+  .catalog-note-summary {
+    margin: 0 0 0.45rem 2rem;
+    color: var(--ink-soft);
+    font-family: var(--font-serif);
+    font-size: 0.9rem;
+    line-height: 1.55;
+  }
+
+  .catalog-note-summary :global(p) {
+    margin: 0;
+  }
+
+  .catalog-note-summary :global(p + p) {
+    margin-top: 0.4rem;
+  }
+
+  .catalog-note-summary :global(.math-display) {
+    margin: 0.45rem 0;
+  }
+
+  @media (max-width: 420px) {
+    .catalog-note-summary {
+      margin-left: 0;
+    }
+  }
+</style>

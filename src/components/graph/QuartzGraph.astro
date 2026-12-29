@@ -1,0 +1,113 @@
+---
+// SPDX-License-Identifier: MIT
+// Embeds the upstream Quartz Community graph component. The graph data comes
+// from /notes/graph-index.json and contains only real notes and note links.
+import { NOTES_GRAPH_INDEX_ROUTE } from '../../lib/notes';
+import { renderQuartzGraph } from '../../lib/quartz-graph';
+import { withBase } from '../../lib/site';
+
+interface Props {
+  variant: 'local' | 'full';
+  fallbackHtml: string;
+  label?: string;
+}
+
+const { variant, fallbackHtml, label = 'Notes graph' } = Astro.props;
+const basePath = import.meta.env.BASE_URL.replace(/\/+$/, '');
+const graphIndexUrl = withBase(NOTES_GRAPH_INDEX_ROUTE);
+const rendered = renderQuartzGraph({ variant, basePath, fallbackHtml });
+const fetchScript = `window.fetchData = fetch(${JSON.stringify(graphIndexUrl)}, { headers: { Accept: 'application/json' } }).then((response) => { if (!response.ok) throw new Error('Graph index request failed: ' + response.status); return response.json(); });`;
+const labelScript = `(() => {
+  const enhance = () => {
+    document.querySelectorAll('.quartz-graph-host').forEach((host) => {
+      const overlay = host.querySelector('.graph > .global-graph-outer');
+      const opener = host.querySelector('.graph > .graph-outer > .global-graph-icon');
+      if (!overlay || !opener) return;
+      const label = host.getAttribute('data-quartz-graph-label') || 'Notes graph';
+      overlay.setAttribute('role', 'dialog');
+      overlay.setAttribute('aria-modal', 'true');
+      overlay.setAttribute('aria-label', label);
+      if (!overlay.id) overlay.id = 'quartz-full-graph';
+      opener.setAttribute('aria-label', 'Open full graph');
+      opener.setAttribute('aria-haspopup', 'dialog');
+      opener.setAttribute('aria-controls', overlay.id);
+      opener.setAttribute('title', 'Open full graph');
+      opener.setAttribute('aria-expanded', overlay.classList.contains('active') ? 'true' : 'false');
+      let toolbar = overlay.querySelector('.quartz-graph-toolbar');
+      if (!toolbar) {
+        toolbar = document.createElement('div');
+        toolbar.className = 'quartz-graph-toolbar';
+        const close = document.createElement('button');
+        close.type = 'button';
+        close.className = 'quartz-graph-close';
+        close.textContent = 'Close';
+        close.addEventListener('click', (event) => {
+          event.stopPropagation();
+          opener.click();
+        });
+        toolbar.append(close);
+        overlay.append(toolbar);
+      }
+      const sync = () => {
+        const active = overlay.classList.contains('active');
+        opener.setAttribute('aria-expanded', active ? 'true' : 'false');
+        toolbar.hidden = !active;
+        if (active) {
+          const closeButton = overlay.querySelector('.quartz-graph-close');
+          if (closeButton && (!overlay.contains(document.activeElement) || document.activeElement === opener)) {
+            closeButton.focus({ preventScroll: true });
+          }
+        } else if (overlay.dataset.wasActive === 'true') {
+          opener.focus({ preventScroll: true });
+        }
+        overlay.dataset.wasActive = active ? 'true' : 'false';
+      };
+      if (!overlay.dataset.enhanced) {
+        overlay.dataset.enhanced = 'true';
+        const observer = new MutationObserver(sync);
+        observer.observe(overlay, { attributes: true, attributeFilter: ['class'] });
+        overlay.addEventListener('keydown', (event) => {
+          if (!overlay.classList.contains('active')) return;
+          if (event.key === 'Escape') {
+            event.stopPropagation();
+            opener.click();
+            return;
+          }
+          if (event.key !== 'Tab') return;
+          const focusable = Array.from(
+            overlay.querySelectorAll('button, [href], [tabindex]:not([tabindex="-1"])'),
+          ).filter((element) => !element.hidden && element.checkVisibility?.() !== false);
+          if (focusable.length === 0) return;
+          const first = focusable[0];
+          const last = focusable[focusable.length - 1];
+          const active = document.activeElement;
+          if (event.shiftKey && (active === first || !overlay.contains(active))) {
+            event.preventDefault();
+            last.focus();
+          } else if (!event.shiftKey && (active === last || !overlay.contains(active))) {
+            event.preventDefault();
+            first.focus();
+          }
+        });
+      }
+      sync();
+    });
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', enhance);
+  else enhance();
+})();`;
+---
+
+<div
+  class:list={['quartz-graph-host', `quartz-graph-host--${variant}`]}
+  data-quartz-graph={variant}
+  data-graph-index-url={graphIndexUrl}
+  data-quartz-graph-label={label}
+  aria-label={label}
+>
+  <Fragment set:html={rendered.html} />
+</div>
+<style is:inline set:html={rendered.css}></style>
+<Fragment set:html={`<script>${fetchScript}</script>`} />
+<Fragment set:html={`<script>${rendered.script}</script>`} />
+<Fragment set:html={`<script>${labelScript}</script>`} />

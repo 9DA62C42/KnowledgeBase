@@ -1,0 +1,694 @@
+---
+import type { InfoLang } from '../../lib/info';
+import { infoPath } from '../../lib/info';
+import { siteConfig } from '../../config';
+import { withBase } from '../../lib/site';
+import AgentPromptCopy from './AgentPromptCopy.astro';
+
+interface Props {
+  lang: InfoLang;
+}
+
+const { lang } = Astro.props;
+const isZh = lang === 'zh-Hans';
+const cloneUrl = `${siteConfig.repositoryUrl}.git`;
+
+const commands = isZh
+  ? `npm ci                    # 依据 package-lock.json 安装依赖
+npm run dev               # 本机开发服务器
+npm run build             # 构建到 dist/
+npm run validate:notes    # 校验 15 篇笔记、搜索与知识图
+npm test                  # 运行 Token 聚合与目录测试
+npm run check             # 完整校验、测试、构建并检查 40 条路由
+BASE_PATH=/preview npm run check  # 测试其他子路径
+npm run tokens:update     # 更新 AI Token 用量汇总
+npm run tokens:test       # 测试 Token 统计脚本
+npm run hooks:install     # 安装本地 Git pre-commit 钩子`
+  : `npm ci                    # install dependencies from package-lock.json
+npm run dev               # local dev server
+npm run build             # build to dist/
+npm run validate:notes    # validate the 15 notes, search, and graph
+npm test                  # run token aggregation and catalog tests
+npm run check             # full validators, tests, build, all 40 routes
+BASE_PATH=/preview npm run check  # test another subpath
+npm run tokens:update     # update aggregate AI token usage
+npm run tokens:test       # test token accounting scripts
+npm run hooks:install     # install local Git pre-commit hook`;
+---
+
+<div class="page-head">
+  <h1>{isZh ? 'Agent 指引' : 'Agent Guide'}</h1>
+  <p class="lede">
+    {
+      isZh
+        ? '复制可直接交给 AI Agent 的提示词，并查看 KnowledgeBase 的 Git 起步、仓库导览、命令与贡献检查清单。'
+        : 'Copy a ready-to-use prompt for your AI agent, then review the Git setup, repository orientation, commands, and contribution checklist for KnowledgeBase.'
+    }
+  </p>
+</div>
+
+<AgentPromptCopy lang={lang} />
+
+<section aria-labelledby="orientation">
+  <h2 id="orientation">{isZh ? '仓库导览' : 'Repository orientation'}</h2>
+  <p>
+    {
+      isZh ? (
+        <>
+          本页帮助 AI Agent 与自动化协作者在 KnowledgeBase 中工作。仓库根目录的{' '}
+          <code>README.md</code>、<code>CONTRIBUTING.md</code> 与{' '}
+          <code>AGENTS.md</code>（<code>CLAUDE.md</code> 同步副本）是安装、内容与贡献规则的参考文档；请一并遵循。
+        </>
+      ) : (
+        <>
+          This page helps AI agents and automation collaborators work in KnowledgeBase.{' '}
+          <code>README.md</code>, <code>CONTRIBUTING.md</code>, and <code>AGENTS.md</code> (with
+          its mirror <code>CLAUDE.md</code>) in the repository root are the reference docs for
+          setup, content, and contribution rules; follow them alongside this page.
+        </>
+      )
+    }
+  </p>
+  <dl class="term-list term-list--wide">
+    <div>
+      <dt><code>src/pages/</code></dt>
+      <dd>
+        {
+          isZh ? (
+            <>
+              <code>index.astro</code>（位于 <code>/</code> 的概览）、<code>subjects/index.astro</code>（
+              <code>/subjects/</code>）、<code>courses/index.astro</code>（<code>/courses/</code>，学科 →
+              课程可展开行，展开后为按顺序排列的 Stage 文本链接与 Study Map / All notes 入口）、
+              <code>courses/algebra-1-extended/</code>（含课程图 <code>#course-map</code> 的 Study Map 入口{' '}
+              <code>index.astro</code>、课程笔记索引 <code>notes.astro</code> 与四个独立阶段页面{' '}
+              <code>stage-1.astro</code>…<code>stage-4.astro</code>）、<code>notes/</code>（笔记搜索页{' '}
+              <code>index.astro</code>、带局部图的单篇笔记 <code>[slug].astro</code>、全站笔记图{' '}
+              <code>graph.astro</code>、搜索索引 <code>search-index.json.ts</code> 与图谱索引{' '}
+              <code>graph-index.json.ts</code>）、
+              <code>info/</code>（英文 Info）与 <code>info/zh/</code>（简体中文 Info）；每种语言各有七个
+              Info 页面。整站共渲染 40 条 HTML 路由及搜索与图谱索引端点。
+            </>
+          ) : (
+            <>
+              <code>index.astro</code> (Overview at <code>/</code>),{' '}
+              <code>subjects/index.astro</code> (<code>/subjects/</code>),{' '}
+              <code>courses/index.astro</code> (<code>/courses/</code>, expandable subject → course
+              rows with ordered Stage links plus Study Map / All notes entries),{' '}
+              <code>courses/algebra-1-extended/</code> (Study Map landing <code>index.astro</code>{' '}
+              with the course map graph at <code>#course-map</code>, course notes index{' '}
+              <code>notes.astro</code>, and four standalone Stage pages{' '}
+              <code>stage-1.astro</code>…<code>stage-4.astro</code>), <code>notes/</code> (notes search
+              page <code>index.astro</code>, note page <code>[slug].astro</code> with its local
+              graph, all-notes graph <code>graph.astro</code>, search index{' '}
+              <code>search-index.json.ts</code>, and graph index <code>graph-index.json.ts</code>),{' '}
+              <code>info/</code> (English Info), and{' '}
+              <code>info/zh/</code> (Simplified Chinese Info); seven Info views per locale. The
+              site renders 40 HTML routes plus the search and graph index endpoints.
+            </>
+          )
+        }
+      </dd>
+    </div>
+    <div>
+      <dt><code>src/components/</code></dt>
+      <dd>
+        {
+          isZh ? (
+            <>
+              <code>SiteHeader</code>、<code>SiteRail</code>、<code>SiteFooter</code>、
+              <code>InfoHeader</code>、<code>InfoPage</code>、<code>TokenUsageSection</code>、
+              <code>CourseStagePage</code>、目录列表组件（<code>SubjectDirectory</code>、
+              <code>CourseDirectory</code>、<code>CatalogNoteList</code>）、<code>NoteBlocks</code>、
+              <code>graph/</code>（<code>GraphSvg</code>、<code>CourseMapGraph</code>、<code>QuartzGraph</code>），以及{' '}
+              <code>src/components/info/*</code>（
+              <code>InfoOverview</code>、<code>InfoTokenUsage</code>、<code>InfoContributors</code>、
+              <code>InfoContribute</code>、<code>InfoAgentGuide</code>、
+              <code>AgentPromptCopy</code>、<code>InfoChangelog</code>、
+              <code>InfoLicense</code>）；<code>BaseLayout</code> 外壳位于{' '}
+              <code>src/layouts/BaseLayout.astro</code>，并加载本地 KaTeX CSS。
+            </>
+          ) : (
+            <>
+              <code>SiteHeader</code>, <code>SiteRail</code>, <code>SiteFooter</code>,{' '}
+              <code>InfoHeader</code>, <code>InfoPage</code>, <code>TokenUsageSection</code>,{' '}
+              <code>CourseStagePage</code>, catalog components (<code>SubjectDirectory</code>,{' '}
+              <code>CourseDirectory</code>, <code>CatalogNoteList</code>),{' '}
+              <code>NoteBlocks</code>, <code>graph/</code> (<code>GraphSvg</code>,{' '}
+              <code>CourseMapGraph</code>, <code>QuartzGraph</code>), and{' '}
+              <code>src/components/info/*</code> (
+              <code>InfoOverview</code>, <code>InfoTokenUsage</code>,{' '}
+              <code>InfoContributors</code>, <code>InfoContribute</code>,{' '}
+              <code>InfoAgentGuide</code>, <code>AgentPromptCopy</code>,{' '}
+              <code>InfoChangelog</code>, <code>InfoLicense</code>); the <code>BaseLayout</code>{' '}
+              shell lives in <code>src/layouts/BaseLayout.astro</code> and loads local KaTeX CSS.
+            </>
+          )
+        }
+      </dd>
+    </div>
+    <div>
+      <dt><code>src/lib/</code></dt>
+      <dd>
+        {
+          isZh ? (
+            <>
+              <code>nav.ts</code>（主导航与当前路由匹配：学科、笔记、课程与阶段路由归属概览并显示对应面包屑）、
+              <code>info.ts</code>（Info 路由、标签与语言辅助函数）、<code>site.ts</code>（
+              <code>withBase()</code>）、<code>math.ts</code>（构建时 KaTeX 渲染器：
+              <code>$...$</code> 行内公式、<code>$$...$$</code> 独立公式、<code>{'\\vv'}</code>{' '}
+              宏）、<code>catalog.ts</code>（目录构建与校验）、<code>notes.ts</code>（笔记路由、先修与关联）、
+              <code>notes-search.ts</code>（搜索索引）、<code>notes-graph.ts</code>（课程图与
+              全站 Quartz 笔记图数据）、<code>quartz-graph.ts</code>（Quartz 图组件渲染与本地资源改写）、
+              <code>wikilinks.ts</code>（wikilink 解析与校验）、<code>notes-render.ts</code>（KaTeX 与
+              wikilink 渲染）、<code>token-usage.ts</code>、<code>contributors.ts</code>。
+            </>
+          ) : (
+            <>
+              <code>nav.ts</code> (primary nav and active-route matching, with subject, notes,
+              course, and stage routes under Overview and matching crumbs), <code>info.ts</code>{' '}
+              (Info routes, labels, and language helpers), <code>site.ts</code>{' '}
+              (<code>withBase()</code>), <code>math.ts</code> (build-time KaTeX renderer:{' '}
+              <code>$...$</code> inline, <code>$$...$$</code> display, <code>{'\\vv'}</code>{' '}
+              macro), <code>catalog.ts</code> (catalog builder/validator), <code>notes.ts</code>{' '}
+              (note routes, prerequisites, related links), <code>notes-search.ts</code> (search
+              index), <code>notes-graph.ts</code> (course-map and all-notes Quartz graph data),{' '}
+              <code>quartz-graph.ts</code> (Quartz graph component render and local asset URLs),{' '}
+              <code>wikilinks.ts</code> (wikilink parsing/validation), <code>notes-render.ts</code>{' '}
+              (KaTeX + wikilink rendering), <code>token-usage.ts</code>,{' '}
+              <code>contributors.ts</code>.
+            </>
+          )
+        }
+      </dd>
+    </div>
+    <div>
+      <dt><code>src/data/</code></dt>
+      <dd>
+        {
+          isZh ? (
+            <>
+              <code>algebra-1-extended.ts</code>（四个阶段、课时、检查点与参考答案）、
+              <code>algebra-1e-notes/</code>（15 篇笔记的数据、类型与阶段）、<code>published-notes.ts</code>
+              （全站已发布笔记注册表，当前重导出 15 篇笔记）、<code>catalog.ts</code>
+              （学科、领域、课程与笔记分类的唯一数据源）、<code>courses.ts</code>（兼容重导出）、
+              <code>ai-token-usage.json</code>（由 <code>npm run tokens:update</code>{' '}
+              写入的汇总 Token 数据）、<code>contributors.json</code>。
+            </>
+          ) : (
+            <>
+              <code>algebra-1-extended.ts</code> (four stages, lessons, checkpoints, and answers),{' '}
+              <code>algebra-1e-notes/</code> (15 notes data, types, and stages),{' '}
+              <code>published-notes.ts</code> (site-wide published notes registry, currently
+              re-exporting the 15 notes), <code>catalog.ts</code> (single source for subjects,
+              fields, courses, and note taxonomy), <code>courses.ts</code> (compatibility
+              re-exports),{' '}
+              <code>ai-token-usage.json</code> (aggregate token data written by{' '}
+              <code>npm run tokens:update</code>), <code>contributors.json</code>.
+            </>
+          )
+        }
+      </dd>
+    </div>
+    <div>
+      <dt><code>scripts/</code></dt>
+      <dd>
+        {
+          isZh ? (
+            <>
+              <code>validate.mjs</code> 由 <code>npm run validate</code>/<code>npm run check</code>{' '}
+              运行：数据检查、路径规范、40 条构建路由、链接与锚点、导航、语言链接、KaTeX
+              资源与标记，以及指引内容检查；<code>validate-algebra-1e.mjs</code>（
+              <code>npm run validate:notes</code>）校验 15
+              篇笔记、搜索索引、知识图与构建输出；<code>validate-catalog.mjs</code>（
+              <code>npm run validate:catalog</code>）校验目录页面与链接；<code>catalog.test.mjs</code>
+              测试目录派生；<code>token-usage/</code> 存放 Token 汇总脚本与测试；
+              <code>git-hooks/</code> 与 <code>install-git-hooks.mjs</code> 提供本地 pre-commit
+              钩子。
+            </>
+          ) : (
+            <>
+              <code>validate.mjs</code>, run by <code>npm run validate</code>/
+              <code>npm run check</code>: data checks, path hygiene, 40 built routes, links and
+              fragments, navigation, language links, KaTeX assets and markup, and guidance checks;{' '}
+              <code>validate-algebra-1e.mjs</code> (<code>npm run validate:notes</code>) validates
+              the 15 notes, search index, graph, and built output; <code>validate-catalog.mjs</code>{' '}
+              (<code>npm run validate:catalog</code>) validates catalog pages and links;{' '}
+              <code>catalog.test.mjs</code> and <code>quartz-graph.test.mjs</code> test catalog
+              derivation, all-notes Quartz graph data, multi-course/shared-note cases, and
+              course-map stage routes; <code>sync-quartz-graph-assets.mjs</code> copies
+              the local d3/PixiJS builds into <code>public/vendor/quartz-graph/</code>;{' '}
+              <code>token-usage/</code> holds the token aggregation script and tests;{' '}
+              <code>git-hooks/</code> and <code>install-git-hooks.mjs</code> provide the local
+              pre-commit hook.
+            </>
+          )
+        }
+      </dd>
+    </div>
+    <div>
+      <dt><code>LICENSES/</code></dt>
+      <dd>
+        {
+          isZh ? (
+            <>
+              <code>MIT.txt</code>（网站应用与基础设施代码）、
+              <code>CC-BY-NC-SA-4.0.txt</code>（原创笔记、课程内容、插图及生成它们的代码）与{' '}
+              <code>README.md</code>（范围对应、SPDX 约定、署名与第三方规则）。
+            </>
+          ) : (
+            <>
+              <code>MIT.txt</code> (website application and infrastructure code),{' '}
+              <code>CC-BY-NC-SA-4.0.txt</code> (original notes, course lessons, illustrations,
+              and the code that generates them), and <code>README.md</code> (scope map, SPDX
+              convention, attribution, and third-party rules).
+            </>
+          )
+        }
+      </dd>
+    </div>
+    <div>
+      <dt><code>README.md</code>, <code>CONTRIBUTING.md</code></dt>
+      <dd>{isZh ? '仓库根目录参考文档。' : 'Repository-root reference docs.'}</dd>
+    </div>
+    <div>
+      <dt><code>.github/workflows/ci.yml</code></dt>
+      <dd>
+        {
+          isZh ? (
+            <>
+              在 pull request 上以只读权限运行 <code>npm ci</code> 与 <code>npm run check</code>
+              ；不执行部署。
+            </>
+          ) : (
+            <>
+              Runs <code>npm ci</code> and <code>npm run check</code> on pull requests with
+              read-only permissions; it does not deploy.
+            </>
+          )
+        }
+      </dd>
+    </div>
+  </dl>
+</section>
+
+<section id="git-start" aria-labelledby="git-start-heading">
+  <h2 id="git-start-heading">{isZh ? '从 Git 开始' : 'Start from Git'}</h2>
+  <p>
+    {
+      isZh
+        ? '任何贡献者都可以按内容、来源与授权要求自行创建原创笔记和插图，再通过 fork/分支或 GitHub 网页上传发起 pull request，由管理员或维护者审核批准后合并；Issue 不是前置条件，需要讨论时可自愿使用。克隆公开仓库并按以下步骤准备环境、修改内容、运行检查与提交改动。'
+        : 'Anyone can create original notes and illustrations following the content, source, and license rules, then open a pull request from a fork/branch or a GitHub web upload for review and approval by repository administrators or maintainers; an issue is optional for discussion and not required. Clone the public repository and follow these steps to set up, edit, check, and commit.'
+    }
+  </p>
+  <ol class="steps">
+    {
+      isZh ? (
+        <>
+          <li>
+            <strong>克隆并进入仓库。</strong> 运行 <code>git clone {cloneUrl}</code>{' '}
+            克隆公开仓库（使用 fork 流程时，将地址换成你的 fork 地址），再运行{' '}
+            <code>cd KnowledgeBase</code>。也可直接在 GitHub 网页上传文件后发起 pull request。
+          </li>
+          <li>
+            <strong>使用 Node 24 并安装依赖。</strong> 运行 <code>nvm use</code> 根据{' '}
+            <code>.nvmrc</code> 选择 Node 24 版本（也可用版本管理器安装 Node.js 24），然后运行{' '}
+            <code>npm ci</code> 依据 <code>package-lock.json</code> 安装依赖。
+          </li>
+          <li>
+            <strong>验证当前检出。</strong> 运行 <code>npm run check</code>{' '}
+            校验全部数据、运行测试、构建并检查 40 条路由，运行 <code>npm run tokens:update</code> 刷新{' '}
+            <code>src/data/ai-token-usage.json</code> 中的聚合 Token 数据；也可运行{' '}
+            <code>npm run hooks:install</code>{' '}
+            安装本地 pre-commit 钩子，在提交时刷新并暂存聚合 Token 文件。
+          </li>
+          <li>
+            <strong>创建主题分支。</strong> 从当前基础分支创建主题分支，例如{' '}
+            <code>{'git switch -c <topic-branch>'}</code>；每个 pull request 只处理一项聚焦的改动。
+          </li>
+          <li>
+            <strong>进行聚焦的修改。</strong>{' '}
+            你可以按现有内容、来源与授权要求自行创建原创笔记和插图。修改对应的文件，保持 id
+            与锚点稳定；修改 Info 时同步更新英文与简体中文，并为读者可见改动在{' '}
+            <code>src/components/info/InfoChangelog.astro</code> 添加带日期的条目。
+          </li>
+          <li>
+            <strong>刷新数据并运行检查（推荐）。</strong> 如使用本地检出，运行{' '}
+            <code>npm run tokens:update</code>，并在 Node 24 下运行 <code>npm run check</code>
+            ；修改笔记或目录时再运行 <code>npm run validate:notes</code> 与{' '}
+            <code>npm test</code>，修改 Token 工具时运行 <code>npm run tokens:test</code>
+            。测试子路径构建时，为构建与检查传入相同的 <code>BASE_PATH</code>
+            。通过 GitHub 网页上传时，CI 会在 pull request 上运行检查。
+          </li>
+          <li>
+            <strong>检查并提交改动。</strong> 使用 <code>git status</code> 与{' '}
+            <code>git diff</code> 审阅改动，然后在主题分支上暂存并提交这项聚焦改动，例如{' '}
+            <code>{'git add <files>'}</code> 与 <code>git commit</code>。
+          </li>
+          <li>
+            <strong>打开 pull request，等待审阅与批准。</strong>{' '}
+            将主题分支推送到你的 fork 并向上游仓库发起 pull request，或通过 GitHub
+            网页上传后发起 pull request。管理员或维护者审核并批准后才会合并，并负责发布、部署与 LAN
+            构建；请回应审阅意见。若无法推送或上传，请保留主题分支与工作区，并报告改动与检查结果。
+          </li>
+        </>
+      ) : (
+        <>
+          <li>
+            <strong>Clone and enter the repository.</strong> Run <code>git clone {cloneUrl}</code>{' '}
+            to clone the public repository (replace it with your fork URL when using the fork
+            workflow), then <code>cd KnowledgeBase</code>. You can also upload files directly on
+            GitHub’s web interface and open a pull request.
+          </li>
+          <li>
+            <strong>Use Node 24 and install dependencies.</strong> Run <code>nvm use</code> to select
+            the Node 24 version from <code>.nvmrc</code> (or install Node.js 24 with your version
+            manager), then run <code>npm ci</code> to install dependencies from{' '}
+            <code>package-lock.json</code>.
+          </li>
+          <li>
+            <strong>Verify the checkout.</strong> Run <code>npm run check</code> to validate all data,
+            run the tests, build, and verify all 40 routes, and run <code>npm run tokens:update</code> to refresh the aggregate
+            token data in <code>src/data/ai-token-usage.json</code>. You can also run{' '}
+            <code>npm run hooks:install</code> to install the local pre-commit hook that refreshes
+            and stages the aggregate token file on commit.
+          </li>
+          <li>
+            <strong>Create a topic branch.</strong> Branch from your current base branch with, for
+            example, <code>{'git switch -c <topic-branch>'}</code>; keep one focused change per
+            pull request.
+          </li>
+          <li>
+            <strong>Make a focused edit.</strong> You can create original notes and illustrations
+            following the existing content, source, and license rules. Change the right files, keep
+            ids and anchors stable, update English and Simplified Chinese Info copy together, and add
+            a dated entry to <code>src/components/info/InfoChangelog.astro</code> for user-visible
+            changes.
+          </li>
+          <li>
+            <strong>Refresh data and run checks (recommended).</strong> In a local checkout, run{' '}
+            <code>npm run tokens:update</code>, then run <code>npm run check</code> on Node 24; run{' '}
+            <code>npm run validate:notes</code> and <code>npm test</code> as well when notes or
+            catalog files changed, and <code>npm run tokens:test</code> when token tooling changed.
+            For subpath builds,
+            pass the same <code>BASE_PATH</code> to the build and checks. With a GitHub web upload,
+            CI runs checks on the pull request.
+          </li>
+          <li>
+            <strong>Review and commit the change.</strong> Inspect <code>git status</code> and{' '}
+            <code>git diff</code>, then stage and commit the focused change on the topic branch, for
+            example with <code>{'git add <files>'}</code> and <code>git commit</code>.
+          </li>
+          <li>
+            <strong>Open a pull request for review and approval.</strong> Push the topic branch to
+            your fork and open a pull request against the upstream repository, or upload files on
+            GitHub’s web interface and open a pull request. Repository administrators or maintainers
+            review and approve before merging, and handle releases, deployments, and LAN builds;
+            address any review comments. If you cannot push or upload, leave the topic branch and
+            working tree ready and report the changes and checks.
+          </li>
+        </>
+      )
+    }
+  </ol>
+</section>
+
+<section aria-labelledby="commands">
+  <h2 id="commands">{isZh ? 'Node 24 命令' : 'Node 24 commands'}</h2>
+  <pre
+    class="code-block"
+    tabindex="0"
+    role="region"
+    aria-label={isZh ? 'Node 24 命令示例' : 'Node 24 command examples'}><code>{commands}</code></pre>
+  <p>
+    {
+      isZh ? (
+        <>
+          项目目标为 Node 24（见 <code>.nvmrc</code>）。<code>npm ci</code> 依据{' '}
+          <code>package-lock.json</code> 安装依赖；<code>npm run check</code>{' '}
+          会校验数据、运行测试、构建网站，并检查全部 40
+          条路由、链接、导航、语言链接、笔记、目录、课程阶段与数学公式资源。每次更新后运行{' '}
+          <code>npm run tokens:update</code> 刷新共享的 Token 记录；<code>npm run validate:notes</code>{' '}
+          校验笔记与知识图；<code>npm test</code> 与 <code>npm run tokens:test</code>{' '}
+          运行测试；<code>npm run hooks:install</code> 安装本地 pre-commit 钩子。
+        </>
+      ) : (
+        <>
+          The project targets Node 24 (see <code>.nvmrc</code>). <code>npm ci</code> installs
+          dependencies from <code>package-lock.json</code>; <code>npm run check</code> validates
+          data, runs tests, builds the site, and verifies all 40 routes, links, navigation,
+          language links, notes, catalog pages, course stages, and math assets. After each update,{' '}
+          <code>npm run tokens:update</code> refreshes the shared token record;{' '}
+          <code>npm run validate:notes</code> checks notes and graph data; <code>npm test</code>{' '}
+          and <code>npm run tokens:test</code> run tests, and <code>npm run hooks:install</code>{' '}
+          installs the local pre-commit hook.
+        </>
+      )
+    }
+  </p>
+  <p class="note">
+    {
+      isZh ? (
+        <>
+          测试子路径构建时，请为构建与检查传入相同的 <code>BASE_PATH</code>：域名根路径用{' '}
+          <code>/</code>，预览子路径用 <code>/kb-preview</code>，默认值为{' '}
+          <code>/KnowledgeBase</code>。
+        </>
+      ) : (
+        <>
+          For subpath builds, pass the same <code>BASE_PATH</code> to the build and checks:{' '}
+          <code>/</code> for the domain root, <code>/kb-preview</code> for a preview subpath, or the
+          default <code>/KnowledgeBase</code>.
+        </>
+      )
+    }
+  </p>
+</section>
+
+<section aria-labelledby="checklist">
+  <h2 id="checklist">{isZh ? '贡献检查清单' : 'Contribution checklist'}</h2>
+  <ul class="checklist">
+    {
+      isZh ? (
+        <>
+          <li>
+            编辑前阅读 <code>CONTRIBUTING.md</code>、<code>README.md</code>{' '}
+            与相关文件；每次改动保持聚焦。
+          </li>
+          <li>
+            按现有内容、来源与授权要求自行创建原创笔记和插图，通过 fork/分支或 GitHub
+            网页上传发起 pull request；Issue 不是前置条件，需要讨论时可自愿使用。
+          </li>
+          <li>
+            将改动保持在网站范围内：首页学科与课程目录、<code>/subjects/</code>、<code>/courses/</code>、
+            15 篇独立笔记、笔记搜索页、全站 Quartz 笔记图（<code>/notes/graph/</code>）、Algebra
+            1/Extended Study Map（含课程图 <code>#course-map</code>）与四个阶段页面、每种语言七个双语
+            Info 页面，以及共享组件、样式、数据与脚本。
+          </li>
+          <li>
+            内部链接一律通过 <code>withBase()</code> 与 <code>infoPath()</code>{' '}
+            保持子路径兼容；同时更新英文与简体中文 Info，并保留稳定的 id 与锚点。
+          </li>
+          <li>
+            数学公式使用 <code>$...$</code> 行内公式、<code>$$...$$</code> 独立公式块，以及本地
+            KaTeX 的 <code>{'\\vv'}</code> 宏；行内 wikilink 只指向真实笔记或章节。
+          </li>
+          <li>
+            只使用原创或授权兼容且来源可见的内容。网站应用与基础设施代码采用 MIT
+            许可证；原创笔记、课程内容、插图及生成它们的代码采用 CC BY-NC-SA 4.0，署名
+            KnowledgeBase contributors。第三方材料与 npm
+            依赖继续适用其自身许可证与署名要求；见 <code>LICENSES/README.md</code>。
+          </li>
+          <li>
+            请将个人数据、用户主目录路径、凭据、API 密钥、私人导出与会话日志排除在仓库之外；只记录经核实、归属于本项目的
+            Token 汇总，以及经同意公开的贡献者名称或账号。
+          </li>
+          <li>
+            每项用户可见改动都要在 <code>src/components/info/InfoChangelog.astro</code> 的{' '}
+            <code>entries</code> 列表最前面添加带日期的中英文条目（最新在前）。
+          </li>
+          <li>
+            每次更新后，在 Node 24 下运行 <code>npm run tokens:update</code>
+            。该命令从固定计数起点 2026-12-25 10:52 UTC+08 开始，把本地归属于当前 checkout 的
+            OpenCode 与 Codex 记录汇总到 <code>src/data/ai-token-usage.json</code>
+            ；其他 Agent/工具、bot 工作区会话以及云端或外部会话不在统计范围内。修改 Token
+            统计脚本时请运行 <code>npm run tokens:test</code>。
+          </li>
+          <li>
+            在 Node 24 上运行 <code>npm run check</code>{' '}
+            （测试子路径时传入匹配的 <code>BASE_PATH</code>），并报告执行过的命令、结果以及任何尚未验证的部分。
+          </li>
+          <li>涉及界面改动时，检查移动端重排、键盘焦点，以及浅色与深色主题。</li>
+          <li>
+            将生成的目录（<code>node_modules/</code>、<code>dist/</code>、<code>.astro/</code>
+            ）、日志与环境文件保留在 Git 之外。
+          </li>
+        </>
+      ) : (
+        <>
+          <li>
+            Read <code>CONTRIBUTING.md</code>, <code>README.md</code>, and the relevant files
+            before editing; keep each change focused.
+          </li>
+          <li>
+            Create original notes and illustrations following the content, source, and license
+            rules, and open a pull request from a fork/branch or GitHub web upload; issues are
+            optional for discussion and not required.
+          </li>
+          <li>
+            Keep edits within the site scope: the home Subjects and Courses directories,{' '}
+            <code>/subjects/</code>, <code>/courses/</code>, the 15 standalone notes, the notes search
+            page, the site-wide Quartz all-notes graph (<code>/notes/graph/</code>), the Algebra
+            1/Extended Study Map (including the course map graph at <code>#course-map</code>) and
+            four Stage pages, seven bilingual Info views per locale, and shared components, styles,
+            data, and scripts.
+          </li>
+          <li>
+            Keep internal links base-aware with <code>withBase()</code> and{' '}
+            <code>infoPath()</code>. Update English and Simplified Chinese Info together, and keep
+            stable ids and anchors.
+          </li>
+          <li>
+            Write math with <code>$...$</code> inline, <code>$$...$$</code> display blocks, and the
+            local KaTeX <code>{'\\vv'}</code> macro; inline wikilinks must resolve to real notes or
+            sections.
+          </li>
+          <li>
+            Use original or compatibly licensed content with visible sources. Website application
+            and infrastructure code is MIT-licensed; original notes, course lessons,
+            illustrations, and the code that generates them are CC BY-NC-SA 4.0, credited to
+            KnowledgeBase contributors. Third-party material and npm dependencies keep their own
+            licenses and attribution; see <code>LICENSES/README.md</code>.
+          </li>
+          <li>
+            Keep personal data, home-directory paths, credentials, API keys, private exports, and
+            session logs out of the repository; record only verified, project-attributed token
+            totals and consenting public contributor names or handles.
+          </li>
+          <li>
+            For user-visible changes, prepend a dated entry to the <code>entries</code> list in{' '}
+            <code>src/components/info/InfoChangelog.astro</code>, newest first, in both English
+            and Simplified Chinese.
+          </li>
+          <li>
+            After each update, run <code>npm run tokens:update</code> with Node 24. It aggregates
+            local OpenCode and Codex records attributable to this checkout from the fixed counting
+            start 2026-12-25 10:52 UTC+08 into <code>src/data/ai-token-usage.json</code>; other
+            agents/tools, bot-workspace sessions, and cloud-side or external sessions are not
+            covered. Run <code>npm run tokens:test</code> when changing token tooling.
+          </li>
+          <li>
+            Run <code>npm run check</code> on Node 24 (with the matching <code>BASE_PATH</code> for
+            a subpath check), then report the commands run, their results, and anything unverified.
+          </li>
+          <li>
+            For UI changes, check mobile reflow, keyboard focus, and light and dark themes.
+          </li>
+          <li>
+            Keep generated directories (<code>node_modules/</code>, <code>dist/</code>,{' '}
+            <code>.astro/</code>), logs, and env files out of Git.
+          </li>
+        </>
+      )
+    }
+  </ul>
+</section>
+
+<section aria-labelledby="token-metadata">
+  <h2 id="token-metadata">{isZh ? 'AI Token 用量与隐私' : 'AI token usage and privacy'}</h2>
+  <p>
+    {
+      isZh ? (
+        <>
+          两种语言共用同一份汇总文件 <code>src/data/ai-token-usage.json</code> 记录 AI Token
+          用量。每次更新后在 Node 24 下运行 <code>npm run tokens:update</code>
+          ；它从固定计数起点 2026-12-25 10:52 UTC+08 开始，读取本地归属于当前 checkout 的
+          OpenCode 与 Codex 记录，并写入归属于本项目的汇总总量。其他 Agent/工具、bot
+          工作区会话以及云端或外部会话不在统计范围内。
+        </>
+      ) : (
+        <>
+          AI token usage is stored in one shared aggregate file,{' '}
+          <code>src/data/ai-token-usage.json</code>, for both locales. Run{' '}
+          <code>npm run tokens:update</code> on Node 24 after every update; it reads local OpenCode
+          and Codex records attributable to this checkout from the fixed counting start
+          2026-12-25 10:52 UTC+08 and writes project-attributed aggregate totals. Other
+          agents/tools, bot-workspace sessions, and cloud-side or external sessions are not
+          covered.
+        </>
+      )
+    }
+  </p>
+  <ul class="checklist">
+    {
+      isZh ? (
+        <>
+          <li>
+            <code>npm run tokens:test</code> 运行 Token 统计测试。<code>npm run hooks:install</code>{' '}
+            安装本地 Git pre-commit 钩子，在提交时刷新并暂存汇总后的 Token
+            文件；刷新失败不会阻止提交，所有 Agent 仍应在每次更新后手动运行{' '}
+            <code>npm run tokens:update</code>。
+          </li>
+          <li>
+            Token 数据保持仅汇总形式，只包含本项目总量，不含会话内容、会话 ID、凭据、个人路径或逐会话日志。来源或覆盖范围变化时，请同步更新页面上的说明。
+          </li>
+          <li>
+            <code>src/data/contributors.json</code>{' '}
+            只列出经维护者核实、本人同意公开的显示名称与可选账号；收到请求时更新或移除条目。
+          </li>
+        </>
+      ) : (
+        <>
+          <li>
+            <code>npm run tokens:test</code> runs the token accounting tests.{' '}
+            <code>npm run hooks:install</code> installs the local Git pre-commit hook, which
+            refreshes and stages the aggregate token file on commit and does not block commits if
+            the refresh fails; all agents still run <code>npm run tokens:update</code> manually
+            after each update.
+          </li>
+          <li>
+            Keep token data aggregate-only: project totals without session content, session IDs,
+            credentials, personal paths, or per-session logs. Update the page's coverage note
+            whenever sources or scope change.
+          </li>
+          <li>
+            <code>src/data/contributors.json</code> lists only maintainer-verified, consenting
+            public display names and optional handles; update or remove entries on request.
+          </li>
+        </>
+      )
+    }
+  </ul>
+</section>
+
+<section aria-labelledby="publishing">
+  <h2 id="publishing">{isZh ? '发布与交接' : 'Publishing and handoff'}</h2>
+  <div class="callout">
+    {
+      isZh ? (
+        <p>
+          管理员或维护者负责审阅、批准与合并 pull request，以及发布、部署与 LAN
+          构建。你可以通过 fork 分支或 GitHub 网页上传发起 pull
+          request；Issue 不是前置条件，需要讨论时可自愿使用。请报告改动的文件、运行过的命令、已验证的内容与尚未验证的部分。
+        </p>
+      ) : (
+        <p>
+          Repository administrators or maintainers review, approve, and merge pull requests and
+          handle releases, deployments, and LAN builds. You can open a pull request from a fork/branch
+          or a GitHub web upload; an issue is optional for discussion and not required. Report the
+          files changed, commands run, what you verified, and anything unverified.
+        </p>
+      )
+    }
+  </div>
+</section>
+
+<div class="link-row">
+  <a class="button-link" href={siteConfig.repositoryUrl}>
+    {isZh ? 'GitHub 仓库' : 'Repository on GitHub'}{' '}
+    <span class="ext" aria-hidden="true">↗</span>
+    <span class="visually-hidden">{isZh ? '（外部链接）' : ' (external link)'}</span>
+  </a>
+  <a class="button-link" href={withBase(infoPath(lang, 'contribute'))}>
+    {isZh ? '如何贡献' : 'How to Contribute'} <span aria-hidden="true">→</span>
+  </a>
+</div>

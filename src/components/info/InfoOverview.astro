@@ -1,0 +1,116 @@
+---
+import type { InfoLang } from '../../lib/info';
+import { infoPath } from '../../lib/info';
+import { withBase } from '../../lib/site';
+
+interface Props {
+  lang: InfoLang;
+}
+
+const { lang } = Astro.props;
+const isZh = lang === 'zh-Hans';
+
+const licenseHref = withBase(infoPath(lang, 'license'));
+const contributeHref = withBase(infoPath(lang, 'contribute'));
+const tokenUsageHref = withBase(infoPath(lang, 'token-usage'));
+---
+
+<div class="page-head">
+  <h1>{isZh ? '网站信息' : 'Info'}</h1>
+  <p class="lede">
+    {isZh ? 'KnowledgeBase 是什么，以及从哪里开始。' : 'What KnowledgeBase is and where to start.'}
+  </p>
+</div>
+
+<section aria-labelledby="purpose">
+  <h2 id="purpose">{isZh ? '目的与范围' : 'Purpose and scope'}</h2>
+  {
+    isZh ? (
+      <>
+        <p>KnowledgeBase 是一个公开、来源可查的知识库，供读者阅读学习指南与参考笔记，也供协作者公开维护。</p>
+        <p>
+          当前版本包含首页的学科与课程目录、<code>/subjects/</code> 与 <code>/courses/</code>{' '}
+          目录、15 篇独立的 Algebra 1/Extended 学习笔记（<code>/notes/&lt;slug&gt;/</code>）、笔记搜索页（
+          <code>/notes/</code>）与全站笔记图（<code>/notes/graph/</code>，展示全部已发布笔记及笔记间的
+          Quartz 关系图，可从左上侧栏打开）、配有 Study Map（含 <code>#course-map</code> 课程图）与四个独立阶段页面的
+          Algebra 1/Extended 四阶段学习指南，以及英文与简体中文双语的 Info 页面，涵盖项目概览、Token
+          用量、贡献者、如何贡献、Agent 指引、更新日志与许可证。
+        </p>
+      </>
+    ) : (
+      <>
+        <p>
+          KnowledgeBase is a public, source-backed knowledge base for reading and maintaining study
+          guides and reference notes in the open.
+        </p>
+        <p>
+          This edition includes the home Subjects and Courses directories,{' '}
+          <code>/subjects/</code> and <code>/courses/</code>, 15 standalone Algebra 1/Extended
+          study notes (<code>/notes/&lt;slug&gt;/</code>), a notes search page (
+          <code>/notes/</code>) and the site-wide all-notes graph (<code>/notes/graph/</code>, the
+          Quartz graph of all published notes and their links, reachable from the top-left
+          sidebar), the Algebra 1/Extended four-stage study guide with its Study Map (including
+          the course map graph at <code>#course-map</code>) and standalone Stage pages, plus
+          bilingual Info pages in English and Simplified Chinese covering project overview, token
+          usage, contributors, contributing, agent guidance, changelog, and license.
+        </p>
+      </>
+    )
+  }
+</section>
+
+<section aria-labelledby="license">
+  <h2 id="license">{isZh ? '内容与授权' : 'Content and license'}</h2>
+  {
+    isZh ? (
+      <>
+        <p>
+          网站代码采用 MIT
+          许可证；原创笔记、课程内容、插图及生成它们的代码采用 CC BY-NC-SA 4.0，署名
+          KnowledgeBase
+          contributors；第三方素材保留其原有许可与署名。完整范围与官方协议链接见<a href={licenseHref}>许可证</a>页面。
+        </p>
+        <p class="note">版权归 KnowledgeBase contributors 所有。</p>
+      </>
+    ) : (
+      <>
+        <p>
+          Site code is licensed under the MIT License. Original notes, course lessons,
+          illustrations, and the code that generates them are licensed under CC BY-NC-SA 4.0, with
+          attribution to KnowledgeBase contributors. Third-party material keeps its own license and
+          attribution. See the <a href={licenseHref}>License</a> page for the full scope and official
+          license links.
+        </p>
+        <p class="note">Copyright © KnowledgeBase contributors.</p>
+      </>
+    )
+  }
+</section>
+
+<section aria-labelledby="next-steps">
+  <h2 id="next-steps">{isZh ? '继续浏览' : 'Explore'}</h2>
+  {
+    isZh ? (
+      <>
+        <p><a id="contributing" href={contributeHref}>如何贡献</a>介绍编辑、检查与审阅流程。</p>
+        <p><a id="ai-token-usage" href={tokenUsageHref}>AI Token 用量</a>展示自动汇总的项目 Token 记录。</p>
+        <p>更新日志记录已核实的更新，许可证页面说明项目的授权范围。</p>
+      </>
+    ) : (
+      <>
+        <p>
+          <a id="contributing" href={contributeHref}>How to Contribute</a> covers the edit, check,
+          and review workflow.
+        </p>
+        <p>
+          <a id="ai-token-usage" href={tokenUsageHref}>AI Token Usage</a> shows the automatically
+          aggregated project token record.
+        </p>
+        <p>
+          The Changelog records verified updates, and License explains the project's licensing
+          scope.
+        </p>
+      </>
+    )
+  }
+</section>

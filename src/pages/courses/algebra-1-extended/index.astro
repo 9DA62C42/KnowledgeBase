@@ -1,0 +1,199 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import CourseMapGraph from '../../../components/graph/CourseMapGraph.astro';
+import { algebraOneExtended, courseStages } from '../../../data/algebra-1-extended';
+import { algebra1eNotes, noteStages } from '../../../data/algebra-1e-notes/index.ts';
+import { renderMathInline } from '../../../lib/math';
+import { COURSE_ROUTE, noteHref, notesForStage } from '../../../lib/notes';
+import { withBase } from '../../../lib/site';
+
+const stages = [...courseStages].sort((a, b) => a.number - b.number);
+const stageHref = (slug: string) => withBase(`/courses/algebra-1-extended/${slug}/`);
+---
+
+<BaseLayout
+  label="Algebra 1/Extended"
+  description={algebraOneExtended.description}
+  documentTitle="Algebra 1/Extended · KnowledgeBase"
+>
+  <div class="page-head math-scope">
+    <h1>Algebra 1/Extended</h1>
+    <p class="lede">{algebraOneExtended.description}</p>
+  </div>
+
+  <section aria-labelledby="about">
+    <h2 id="about">Before you start</h2>
+    <p>
+      No linear algebra or abstract algebra is assumed. If basic algebra, proof language, or
+      functions are new, review those topics first; otherwise begin with Stage 1 and work through
+      each stage and its notes in order.
+    </p>
+    <dl class="term-list">
+      <div>
+        <dt>Entry check</dt>
+        <dd>
+          <Fragment
+            set:html={renderMathInline(
+              'Check that you can work with integers, fractions, and real numbers; solve a linear equation such as $3x - 5 = 7$ (answer: $x = 4$); read function notation such as $f(x) = 2x + 1$ (so $f(3) = 7$); and plot points such as $(2, 3)$ in the coordinate plane.',
+            )}
+          />
+        </dd>
+      </div>
+    </dl>
+    <nav class="text-links" aria-label="Start the course">
+      <a href={stageHref('stage-1')}>Begin with Stage 1 →</a>
+    </nav>
+  </section>
+
+  <section class="math-scope" aria-labelledby="study-map">
+    <h2 id="study-map">Study Map</h2>
+    <nav aria-label="Course stages" class="study-map-nav">
+      <ol class="study-map-stages">
+        {
+          stages.map((stage) => {
+            const stageNotes = notesForStage(stage.number);
+            return (
+              <li class="study-stage">
+                <p class="study-stage-line">
+                  <a href={stageHref(stage.slug)}>
+                    <strong>Stage {stage.number}.</strong>{' '}
+                    <Fragment set:html={renderMathInline(stage.title)} />
+                  </a>{' '}
+                  — <Fragment set:html={renderMathInline(stage.summary)} />
+                </p>
+                <ol class="study-stage-notes" aria-label={`Stage ${stage.number} notes`}>
+                  {stageNotes.map((note) => (
+                    <li class="study-stage-note">
+                      <span class="study-note-number">{note.order}.</span>
+                      <a href={withBase(noteHref(note.slug))}>{note.title}</a>
+                    </li>
+                  ))}
+                </ol>
+              </li>
+            );
+          })
+        }
+      </ol>
+    </nav>
+    <nav class="text-links" aria-label="Course notes and graphs">
+      <a href={withBase('/courses/algebra-1-extended/notes/')}>All notes ({algebra1eNotes.length})</a>
+      <a href="#course-map">Course map graph</a>
+    </nav>
+  </section>
+
+  <CourseMapGraph
+    course={{
+      title: algebraOneExtended.title,
+      href: COURSE_ROUTE,
+      slug: 'algebra-1-extended',
+    }}
+    notes={algebra1eNotes}
+    stages={noteStages}
+    notesHref="/courses/algebra-1-extended/notes/"
+  />
+
+  <section class="math-scope" aria-labelledby="notes-and-graph">
+    <h2 id="notes-and-graph">Sources and license</h2>
+    <p>
+      The fifteen notes are original KnowledgeBase writing; their scope and order follow the
+      Algebra 1E Study Map. See{' '}
+      <a href={withBase('/info/license/')}>License</a> for scope and attribution.
+    </p>
+  </section>
+</BaseLayout>
+
+<style>
+  .math-scope {
+    --subject: #3b5f8c;
+    --subject-line: color-mix(in srgb, #3b5f8c 32%, var(--line));
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .math-scope {
+      --subject: #80a1c9;
+      --subject-line: color-mix(in srgb, #4773a9 48%, var(--line));
+    }
+  }
+
+  .text-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.15rem 1.35rem;
+    margin: 0.8rem 0 0.5rem;
+    font-family: var(--font-sans);
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+
+  .text-links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+  }
+
+  .study-map-stages {
+    margin: 0.4rem 0 0.5rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .study-stage {
+    padding: 1rem 0 0.9rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .study-stage:last-child {
+    border-bottom: 1px solid var(--line);
+  }
+
+  .study-stage-line {
+    margin: 0 0 0.55rem;
+    font-family: var(--font-serif);
+    font-size: 1.03rem;
+    line-height: 1.6;
+  }
+
+  .study-stage-line strong {
+    color: var(--subject);
+    font-family: var(--font-sans);
+    font-size: 0.86em;
+    font-weight: 700;
+  }
+
+  .study-stage-notes {
+    min-width: 0;
+    margin: 0 0 0.15rem 0.1rem;
+    padding: 0 0 0 0.95rem;
+    border-left: 2px solid var(--subject-line);
+    list-style: none;
+    font-family: var(--font-sans);
+    font-size: 0.87rem;
+    line-height: 1.6;
+    max-width: var(--reading);
+  }
+
+  .study-stage-note {
+    display: grid;
+    grid-template-columns: 1.9rem minmax(0, 1fr);
+    column-gap: 0.35rem;
+    align-items: baseline;
+    min-width: 0;
+    padding: 0.5rem 0;
+  }
+
+  .study-note-number {
+    color: var(--subject);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .study-stage-note a {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.16em;
+  }
+</style>

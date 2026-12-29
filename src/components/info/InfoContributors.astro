@@ -1,0 +1,133 @@
+---
+import type { InfoLang } from '../../lib/info';
+import { infoPath } from '../../lib/info';
+import { contributors } from '../../lib/contributors';
+import { withBase } from '../../lib/site';
+
+interface Props {
+  lang: InfoLang;
+}
+
+const { lang } = Astro.props;
+const isZh = lang === 'zh-Hans';
+const hasContributors = contributors.length > 0;
+const entryExample = '{ "displayName": "...", "handle": "..." }';
+
+const t = isZh
+  ? {
+      h1: '贡献者',
+      lede: '为 KnowledgeBase 做出贡献的人可以自愿在这里公开署名。',
+      panelLabel: '公开致谢',
+      emptyMeta: '暂无条目',
+      countMeta: `${contributors.length} 位`,
+      emptyTitle: '尚未列出公开贡献者',
+      emptyText: '公开致谢完全自愿。贡献被接受且贡献者确认署名方式后，由维护者加入名单。',
+      listTitle: '公开贡献者',
+      listNote: '名字按各贡献者选定的方式显示。',
+      howTitle: '如何加入致谢',
+      contributeLink: '如何贡献',
+    }
+  : {
+      h1: 'Contributors',
+      lede: 'People who contribute to KnowledgeBase can choose to be publicly credited here.',
+      panelLabel: 'Public credit',
+      emptyMeta: 'No entries yet',
+      countMeta: `${contributors.length} listed`,
+      emptyTitle: 'No public contributors listed yet',
+      emptyText:
+        'Public credit is opt-in. Names are added by a maintainer after a contribution is accepted and the contributor confirms how they want to be credited.',
+      listTitle: 'Public contributors',
+      listNote: 'Names are shown as each contributor chooses.',
+      howTitle: 'How credit is added',
+      contributeLink: 'How to Contribute',
+    };
+---
+
+<div class="page-head">
+  <h1>{t.h1}</h1>
+  <p class="lede">{t.lede}</p>
+</div>
+
+<section
+  id="public-credit"
+  class="panel snapshot-panel"
+  aria-labelledby="public-credit-title"
+  data-contributors-state={hasContributors ? 'recorded' : 'empty'}
+>
+  <div class="panel-bar">
+    <h2 class="panel-label" id="public-credit-title">{t.panelLabel}</h2>
+    <span class="panel-meta">{hasContributors ? t.countMeta : t.emptyMeta}</span>
+  </div>
+  <div class="panel-body">
+    {
+      hasContributors ? (
+        <>
+          <h3 class="snapshot-title">{t.listTitle}</h3>
+          <p>{t.listNote}</p>
+          <ul class="contributor-list">
+            {contributors.map((contributor) => (
+              <li>
+                <span class="contributor-name">{contributor.displayName}</span>{' '}
+                {contributor.handle && (
+                  <span class="contributor-handle">{contributor.handle}</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <>
+          <h3 class="snapshot-title">{t.emptyTitle}</h3>
+          <p>{t.emptyText}</p>
+        </>
+      )
+    }
+  </div>
+</section>
+
+<section aria-labelledby="how-credit-is-added">
+  <h2 id="how-credit-is-added">{t.howTitle}</h2>
+  <ol class="steps">
+    {
+      isZh ? (
+        <>
+          <li>
+            <strong>贡献并选择署名方式。</strong>{' '}
+            贡献被接受后，告诉维护者你希望公开显示的名称与可选账号。
+          </li>
+          <li>
+            <strong>维护者添加条目。</strong>{' '}
+            维护者通过 pull request 将 <code>{entryExample}</code> 加入{' '}
+            <code>src/data/contributors.json</code>。
+          </li>
+          <li>
+            <strong>更正与移除。</strong>{' '}
+            贡献者可随时要求更正或移除。
+          </li>
+        </>
+      ) : (
+        <>
+          <li>
+            <strong>Contribute and choose credit.</strong>{' '}
+            After a contribution is accepted, tell a maintainer the public display name and
+            optional handle you want shown.
+          </li>
+          <li>
+            <strong>A maintainer adds the entry.</strong>{' '}
+            A maintainer records <code>{entryExample}</code> in{' '}
+            <code>src/data/contributors.json</code> via pull request.
+          </li>
+          <li>
+            <strong>Corrections and removal.</strong>{' '}
+            Contributors can request an update or removal at any time.
+          </li>
+        </>
+      )
+    }
+  </ol>
+  <div class="link-row">
+    <a class="button-link" href={withBase(infoPath(lang, 'contribute'))}>
+      {t.contributeLink} <span aria-hidden="true">→</span>
+    </a>
+  </div>
+</section>

@@ -1,0 +1,120 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import InfoHeader from './InfoHeader.astro';
+import InfoOverview from './info/InfoOverview.astro';
+import InfoTokenUsage from './info/InfoTokenUsage.astro';
+import InfoContributors from './info/InfoContributors.astro';
+import InfoContribute from './info/InfoContribute.astro';
+import InfoAgentGuide from './info/InfoAgentGuide.astro';
+import InfoChangelog from './info/InfoChangelog.astro';
+import InfoLicense from './info/InfoLicense.astro';
+import { infoPath, type InfoLang, type InfoSectionKey } from '../lib/info';
+import { withBase } from '../lib/site';
+import { siteConfig } from '../config';
+
+interface Props {
+  lang: InfoLang;
+  section: InfoSectionKey;
+}
+
+const { lang, section } = Astro.props;
+const isZh = lang === 'zh-Hans';
+
+const meta: Record<InfoLang, Record<InfoSectionKey, { heading: string; description: string }>> = {
+  en: {
+    overview: {
+      heading: 'Info',
+      description: 'What KnowledgeBase is, what it publishes, and where to start.',
+    },
+    'token-usage': {
+      heading: 'AI Token Usage',
+      description: 'Automatic project-attributed AI token usage totals from local agent records.',
+    },
+    contributors: {
+      heading: 'Contributors',
+      description: 'Public credit for people who contribute to KnowledgeBase.',
+    },
+    contribute: {
+      heading: 'How to Contribute',
+      description:
+        'How to contribute to KnowledgeBase: workflow, files to edit, checks, sources, licensing, and privacy.',
+    },
+    'agent-guide': {
+      heading: 'Agent Guide',
+      description:
+        'Copyable agent prompts, repository orientation, Node 24 commands, checklist, token metadata, and publishing workflow for agents working on KnowledgeBase.',
+    },
+    changelog: {
+      heading: 'Changelog',
+      description: 'Verified, reader-facing updates to KnowledgeBase.',
+    },
+    license: {
+      heading: 'License',
+      description:
+        'Licensing scope for KnowledgeBase: MIT for site code and CC BY-NC-SA 4.0 for original notes, lessons, and illustrations.',
+    },
+  },
+  'zh-Hans': {
+    overview: {
+      heading: '网站信息',
+      description: 'KnowledgeBase 是什么、发布哪些内容，以及从哪里开始阅读。',
+    },
+    'token-usage': {
+      heading: 'AI Token 用量',
+      description: '根据本地 Agent 记录自动汇总的本项目 AI Token 用量。',
+    },
+    contributors: {
+      heading: '贡献者',
+      description: 'KnowledgeBase 贡献者的公开致谢。',
+    },
+    contribute: {
+      heading: '如何贡献',
+      description: '如何为 KnowledgeBase 做贡献：工作流程、需要编辑的文件、检查项、来源、授权与隐私。',
+    },
+    'agent-guide': {
+      heading: 'Agent 指引',
+      description:
+        '面向在 KnowledgeBase 上工作的 Agent：可复制提示词、仓库导览、Node 24 命令、检查清单、Token 元数据与发布流程。',
+    },
+    changelog: {
+      heading: '更新日志',
+      description: 'KnowledgeBase 经核实、面向读者的更新。',
+    },
+    license: {
+      heading: '许可证',
+      description:
+        'KnowledgeBase 的授权范围：网站代码采用 MIT，原创笔记、课程内容与插图采用 CC BY-NC-SA 4.0。',
+    },
+  },
+};
+
+const pageMeta = meta[lang][section];
+const treeTitle =
+  section === 'overview'
+    ? `${isZh ? pageMeta.heading : 'Info'} · ${siteConfig.name}`
+    : `${pageMeta.heading} · Info · ${siteConfig.name}`;
+const alternates = [
+  { hreflang: 'en', href: withBase(infoPath('en', section)) },
+  { hreflang: 'zh-Hans', href: withBase(infoPath('zh-Hans', section)) },
+  { hreflang: 'x-default', href: withBase(infoPath('en', section)) },
+];
+const skipLabel = isZh ? '跳至主要内容' : 'Skip to main content';
+---
+
+<BaseLayout
+  label="Info"
+  description={pageMeta.description}
+  lang={lang}
+  documentTitle={treeTitle}
+  alternates={alternates}
+  skipLabel={skipLabel}
+>
+  <InfoHeader lang={lang} activeSection={section} />
+  {section === 'overview' && <InfoOverview lang={lang} />}
+  {section === 'token-usage' && <InfoTokenUsage lang={lang} />}
+  {section === 'contributors' && <InfoContributors lang={lang} />}
+  {section === 'contribute' && <InfoContribute lang={lang} />}
+  {section === 'agent-guide' && <InfoAgentGuide lang={lang} />}
+  {section === 'changelog' && <InfoChangelog lang={lang} />}
+  {section === 'license' && <InfoLicense lang={lang} />}
+</BaseLayout>

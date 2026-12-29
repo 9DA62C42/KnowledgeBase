@@ -1,0 +1,75 @@
+---
+import 'katex/dist/katex.min.css';
+import '../styles/global.css';
+import SiteHeader from '../components/SiteHeader.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import SiteRail from '../components/SiteRail.astro';
+import { siteConfig } from '../config';
+import { withBase } from '../lib/site';
+
+interface AlternateLink {
+  hreflang: string;
+  href: string;
+}
+
+interface Props {
+  /** Short page label used in the browser tab and top-bar breadcrumb. */
+  label: string;
+  description: string;
+  /** Document language; defaults to English. */
+  lang?: string;
+  /** Full document title override; otherwise derived from label and site name. */
+  documentTitle?: string;
+  /** Language alternates for bilingual pages (root-relative paths, base included). */
+  alternates?: AlternateLink[];
+  /** Localized skip-link text. */
+  skipLabel?: string;
+}
+
+const {
+  label,
+  description,
+  lang = 'en',
+  documentTitle,
+  alternates = [],
+  skipLabel = 'Skip to main content',
+} = Astro.props;
+const title = documentTitle ?? (label === 'Overview' ? siteConfig.name : `${label} · ${siteConfig.name}`);
+const basePathAttr = import.meta.env.BASE_URL.replace(/\/+$/, '');
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const alternateLinks = alternates.map((alternate) => ({
+  hreflang: alternate.hreflang,
+  href: new URL(alternate.href, Astro.site).href,
+}));
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#faf9f5" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#262624" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" type="image/svg+xml" href={withBase('/favicon.svg')} />
+    <link rel="canonical" href={canonical.href} />
+    {
+      alternateLinks.map((alternate) => (
+        <link rel="alternate" hreflang={alternate.hreflang} href={alternate.href} />
+      ))
+    }
+    <title>{title}</title>
+  </head>
+  <body data-basepath={basePathAttr}>
+    <a class="skip-link" href="#main">{skipLabel}</a>
+    <SiteHeader />
+    <div class="container shell">
+      <SiteRail />
+      <main id="main" tabindex="-1">
+        <slot />
+      </main>
+    </div>
+    <SiteFooter />
+  </body>
+</html>
