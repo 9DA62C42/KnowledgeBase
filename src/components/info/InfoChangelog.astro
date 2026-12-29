@@ -1,0 +1,440 @@
+---
+import type { InfoLang } from '../../lib/info';
+
+interface Props {
+  lang: InfoLang;
+}
+
+interface ChangelogEntry {
+  date: string;
+  id?: string;
+  title: Record<InfoLang, string>;
+  summary: Record<InfoLang, string>;
+  items: Record<InfoLang, string[]>;
+}
+
+const { lang } = Astro.props;
+const isZh = lang === 'zh-Hans';
+
+// Newest first: prepend new entries to this list. Entries stay collapsed by
+// default so the timeline reads as a compact, Git-style history.
+const entries: ChangelogEntry[] = [
+  {
+    date: '2026-12-29',
+    id: 'changelog-2026-12-29-site-alignment',
+    title: {
+      en: 'Site-wide visual alignment and hierarchy',
+      'zh-Hans': '全站视觉对齐与层级',
+    },
+    summary: {
+      en: 'Aligned sibling starting edges, numbered lists, wrapped titles, Info tabs and tables, search results, and narrow-screen tables across the site, and restored the styled live search suggestions and note-local Quartz graphs.',
+      'zh-Hans':
+        '统一全站同级内容起始线、编号列表、长标题换行、Info 标签与表格、搜索结果和窄屏表格，并恢复实时搜索建议样式与笔记局部 Quartz 图。',
+    },
+    items: {
+      en: [
+        'Home and Courses stage lists now use a fixed number column so stage titles share one start line and wrapped titles hang under their text; the Subjects directory gives subject headings clearer hierarchy above their fields, and the expanded course list ends with a single hairline.',
+        'Study Map and course-map directory note rows use the same right-aligned number gutter with hanging titles; Stage pages align note titles with that gutter, wrap long titles under the title text, and give the checkpoint answer disclosure a 40px target matching the note practice disclosure.',
+        'Note pages align the On this page list numbers with the first line of wrapped headings, right-align a wrapped next-note pager link, fix missing spaces around license links, and normalize the local Quartz graph path id so every note-local graph resolves the current note and its neighbours.',
+        'Notes search results keep their scoped styling when filtered by JavaScript, live sidebar search suggestions use the rail row styling, and the Sources and license links on the notes search and course pages regain their spacing.',
+        'Info section tabs align the first label with the page heading and the language switch with the right edge; desktop Info term lists give long file paths enough room; mobile Token usage tables keep source labels on one line and scroll horizontally instead of collapsing.',
+        'AGENTS.md and its mirror CLAUDE.md now record that alignment serves hierarchy: check sibling edges, wrapping, and whitespace without mechanically compressing spacing or adding decorative UI.',
+      ],
+      'zh-Hans': [
+        '首页与 Courses 的阶段列表采用固定编号列，使阶段标题起始线一致，长标题在文字下方悬挂换行；Subjects 目录让学科标题相对领域具有清晰的层级，展开后的课程列表底部只保留一条细分隔线。',
+        'Study Map 与课程图目录的笔记行采用一致的右对齐编号列与悬挂标题；阶段页面对齐笔记标题、使长标题在标题文字下方换行，并让检查点答案展开控件具备与笔记练习展开控件一致的 40px 点击高度。',
+        '笔记页面使“On this page”列表序号与多行标题首行对齐，让换行后的下一篇笔记链接保持右对齐，补全许可证链接周围缺失的空格，并统一局部 Quartz 图的路径标识，使每篇笔记的局部图都能解析当前笔记及其关联笔记。',
+        '笔记搜索页通过 JavaScript 过滤后保留原有样式，侧栏实时搜索建议采用侧栏行样式，同时补全笔记搜索页与课程页 Sources and license 链接周围的空格。',
+        'Info 栏目标签使首个标签与页面标题左对齐、语言切换与右边缘对齐；桌面端 Info 术语列表为较长文件路径留出空间；移动端 Token 用量表保持来源标签完整并通过横向滚动展示，不再压缩成单字符。',
+        'AGENTS.md 与镜像 CLAUDE.md 已记录：对齐服务于层级，检查同级起始线、换行与留白，不做机械压缩，也不为对齐增加装饰性界面元素。',
+      ],
+    },
+  },
+  {
+    date: '2026-12-29',
+    id: 'changelog-2026-12-29-study-map-list',
+    title: {
+      en: 'Cleaner Study Map list and alignment',
+      'zh-Hans': '更简洁的 Study Map 列表与对齐',
+    },
+    summary: {
+      en: 'The Algebra 1/Extended Study Map stage lists now show only aligned numbered note links, with Prerequisites and See also removed from those rows; relation links stay on Stage pages, note pages, and the course map directory.',
+      'zh-Hans':
+        'Algebra 1/Extended Study Map 的阶段列表现在只显示对齐的编号笔记链接，移除了每项内的先修与 See also 信息；先修与关联链接继续保留在阶段页面、笔记页面和课程图目录中。',
+    },
+    items: {
+      en: [
+        "The Algebra 1/Extended Study Map stage lists now contain only each note's number and title link; the inline Prerequisites and See also metadata was removed from those Study Map rows.",
+        'Study Map rows use a fixed right-aligned number gutter and hanging indent so long note titles wrap under the title rather than under the number, with clear spacing between each Stage heading and its indented notes on desktop and mobile.',
+        'Prerequisites, See also, unlocks, and relation data remain unchanged on Stage pages, note pages, the course map directory, and both Quartz notes graphs; no notes or metadata were deleted.',
+        'The Study Map validator, README, CONTRIBUTING, AGENTS.md/CLAUDE.md, and this bilingual changelog were updated for the list-only change.',
+      ],
+      'zh-Hans': [
+        'Algebra 1/Extended Study Map 的阶段列表现在仅保留每篇笔记的序号与标题链接；原先位于这些 Study Map 列表项内的 Prerequisites 与 See also 信息已移除。',
+        'Study Map 列表项使用固定且右对齐的序号列与悬挂缩进，使长笔记标题换行后与标题文字对齐而不是落在序号下方；每个 Stage 标题与其缩进笔记之间在桌面和移动端保持清晰留白。',
+        '阶段页面、笔记页面、课程图目录与两种 Quartz 笔记图上的先修、See also、后续解锁与关系数据保持不变，未删除任何笔记或元数据。',
+        'Study Map 校验器、README、CONTRIBUTING、AGENTS.md/CLAUDE.md 与这份双语更新日志已同步此次列表调整。',
+      ],
+    },
+  },
+  {
+    date: '2026-12-27',
+    id: 'changelog-2026-12-27-graph-navigation',
+    title: {
+      en: 'Site-wide notes graph and course-scoped course map',
+      'zh-Hans': '全站笔记图与课程专属课程图',
+    },
+    summary: {
+      en: 'The sidebar now offers one All notes graph entry for the site-wide Quartz graph of every published note and its real links; the course map graph lives on the course page, and each note page keeps its local Quartz graph and text relations.',
+      'zh-Hans':
+        '侧栏改为单一 All notes graph 入口，展示全部已发布笔记及真实链接的全站 Quartz 图；课程图移至对应课程页面，每篇笔记页保留局部 Quartz 图与文本关系备选。',
+    },
+    items: {
+      en: [
+        'The sidebar rail now shows one clearly named All notes graph link (#obsidian-graph on /notes/graph/), rendered with the existing upstream @quartz-community/graph component and local d3/PixiJS assets; it shows every published note and its prerequisite, See Also, and inline links, with no course, stage, or tag nodes and no Algebra 1/Extended binding.',
+        'The /notes/graph/ page is now the site-wide Quartz notes graph with a complete all-notes text directory; /notes/graph-index.json is built from the site-wide published-notes registry (currently the 15 Algebra 1/Extended notes), with deterministic ordering and tests for multi-course, shared-note, and order-tie cases.',
+        'The existing course map graph now lives on the Algebra 1/Extended Study Map page under #course-map, keeping stage highlighting, edge toggles, zoom, hover/focus tracing, #graph-node-note-<slug> deep links, and its complete course map directory fallback; it is linked from the Study Map, the course notes index, and every Stage page, and old /notes/graph/#graph and #graph-node-* anchors redirect to the course page.',
+        'Every note page keeps its depth-1 Quartz local graph with an upstream credit line and accessible Prerequisites / See also / Used later lists, and links once each to its course map node, the focused all-notes graph, and notes search.',
+        'The course notes index (/courses/algebra-1-extended/notes/) presents all 15 published notes as a straightforward vertical text list in study order, grouped under the four stage headings; every note title links directly to its real note page, with no grid columns, cards, tables, or collapsed sections.',
+        'README, CONTRIBUTING, AGENTS.md/CLAUDE.md, LICENSES/README.md, bilingual Info guidance, validators, and tests were updated for the new graph entry points and scopes within the same 40-route structure.',
+      ],
+      'zh-Hans': [
+        '侧栏改为单一清晰命名的 All notes graph 入口（/notes/graph/ 的 #obsidian-graph），继续使用既有上游 @quartz-community/graph 组件与本地 d3/PixiJS 资源；仅展示全部已发布笔记及其先修、See Also 与行内链接，不含课程、阶段或标签节点，也不再绑定 Algebra 1/Extended。',
+        '/notes/graph/ 现为全站 Quartz 笔记图页面并附完整全笔记文本目录；/notes/graph-index.json 由全站已发布笔记注册表（当前为 15 篇 Algebra 1/Extended 笔记）生成，排序确定，并测试多课程、共享笔记与顺序并列的情况。',
+        '原有课程图移至 Algebra 1/Extended Study Map 页面的 #course-map，保留阶段高亮、连线开关、缩放、悬停/聚焦追踪、#graph-node-note-<slug> 深链接与完整课程图目录备选；Study Map、课程笔记索引与各阶段页面均可到达，旧 /notes/graph/#graph 与 #graph-node-* 锚点会重定向到课程页面。',
+        '每篇笔记页保留深度 1 的 Quartz 局部图、上游署名行及可访问的先修 / See also / Used later 列表，并各保留一个指向课程图节点、聚焦全站笔记图与笔记搜索的链接。',
+        '课程笔记索引（/courses/algebra-1-extended/notes/）以简洁的纵向文本列表按学习顺序呈现全部 15 篇已发布笔记，并按四个阶段标题分组；每个笔记标题都直接链接到真实笔记页面，不使用网格列、卡片、表格或折叠面板。',
+        'README、CONTRIBUTING、AGENTS.md/CLAUDE.md、LICENSES/README.md、双语 Info 指引、验证器与测试已同步新的图谱入口与范围，路由总数仍为 40 条。',
+      ],
+    },
+  },
+  {
+    date: '2026-12-27',
+    id: 'changelog-2026-12-27-quartz-graph',
+    title: {
+      en: 'Quartz graph and simpler navigation',
+      'zh-Hans': 'Quartz 图谱与更简洁的导航',
+    },
+    summary: {
+      en: 'The Obsidian-style view now renders with the upstream Quartz Community graph component and local d3/PixiJS builds, showing only real notes and note links; the home, course, note, and graph entry points were simplified and the notes library was replaced by a focused search page.',
+      'zh-Hans':
+        'Obsidian 风格视图改用上游 Quartz Community 图组件与本地 d3/PixiJS 构建，仅显示真实笔记与笔记链接；首页、课程、笔记与图谱入口经过简化，笔记库改为专注的搜索页。',
+    },
+    items: {
+      en: [
+        'The notes graph (#obsidian-graph on /notes/graph/ and the local graph on every note page) now uses @quartz-community/graph 0.1.0 (MIT, Quartz Community) with local d3 7.9.2 and PixiJS 8.24.0; the CDN URLs were replaced by /vendor/quartz-graph assets and the graph data (/notes/graph-index.json) contains only the 15 notes and their prerequisite, See Also, and inline links — no course, stage, or tag nodes.',
+        'The Overview page drops the duplicate top Subjects/Courses entry cards; one Subjects directory and one Courses directory sit side by side with a subject → course disclosure hierarchy, each course expands to an ordered list of Stage links plus one Study Map entry and one All notes entry, and the redundant Notes library feature and its stage filter are removed.',
+        'The top-left search and existing /notes/ links now lead to a concise search results page backed by /notes/search-index.json; without JavaScript the page still lists all 15 notes as real links, and the sidebar shows direct Course map and Notes graph links instead of a Notes library link.',
+        'Non-essential feature explanations and duplicate links were removed across the home, directory, course, stage, note, and graph pages; the course map graph remains alongside the Quartz notes graph, and the complete text directory remains available for keyboard and no-JavaScript readers.',
+        'Third-party notices and license texts for the Quartz graph component, d3, PixiJS, and Preact are recorded in LICENSES/third-party/ and on the bilingual License page.',
+      ],
+      'zh-Hans': [
+        '笔记图（/notes/graph/ 的 #obsidian-graph 与每篇笔记页的局部图）改用 @quartz-community/graph 0.1.0（MIT，Quartz Community）以及本地 d3 7.9.2 与 PixiJS 8.24.0；CDN 地址替换为 /vendor/quartz-graph 本地资源，图谱数据（/notes/graph-index.json）只包含 15 篇真实笔记及其先修、See Also 与行内链接，不包含课程、阶段或标签节点。',
+        '概览页去掉重复的顶部 Subjects/Courses 入口卡片；Subjects 与 Courses 两个目录并列呈现学科 → 课程的可展开层级，展开课程后显示按学习顺序排列的 Stage 链接列表以及单一 Study Map 入口与 All notes 入口，冗余的 Notes library 功能及阶段筛选被移除。',
+        '左上搜索与既有 /notes/ 链接改为由 /notes/search-index.json 驱动的简洁搜索结果页；无 JavaScript 时仍以真实链接列出全部 15 篇笔记，侧栏改为直接的 Course map 与 Notes graph 入口而不再显示 Notes library。',
+        '首页、目录、课程、阶段、笔记与图谱页面中不必要的功能说明和重复链接已清理；现有课程图谱与 Quartz 笔记图并存，完整文本目录仍可供键盘与无 JavaScript 读者使用。',
+        'Quartz 图组件、d3、PixiJS 与 Preact 的第三方声明与许可证文本记录在 LICENSES/third-party/ 以及双语许可证页面中。',
+      ],
+    },
+  },
+  {
+    date: '2026-12-27',
+    title: {
+      en: 'Complete initial edition',
+      'zh-Hans': '完整初版',
+    },
+    summary: {
+      en: 'A 40-route reader-facing edition with collapsible subject/course directories, 15 standalone notes, a searchable notes library, course-map and Obsidian-style graphs, top-left sidebar search, local KaTeX math, standalone Stage pages, a full-width reading layout, revised Info copy, dual licensing, and automatic token accounting.',
+      'zh-Hans':
+        '包含 40 条路由的读者版：可折叠学科与课程目录、15 篇独立笔记、可搜索笔记库、课程图谱与 Obsidian 风格图、左上侧栏搜索、本地 KaTeX 公式、独立阶段页面、全宽阅读布局、重写后的 Info 文案、双许可证与自动 Token 统计。',
+    },
+    items: {
+      en: [
+        'Overview opens with Subjects and Courses entries and a breathable two-column directory: Math → Algebra → notes and the Algebra 1/Extended course use native default-collapsed disclosure trees with hairline dividers, subject color accents, and localStorage state persistence; one catalog in src/data/catalog.ts drives the home page, /subjects/, /courses/, and /courses/algebra-1-extended/notes/.',
+        'Fifteen standalone Algebra 1/Extended notes (/notes/<slug>/) cover the four stages with definitions, theorems and proofs, worked examples, practice with answers, key takeaways, prerequisites, See Also links, inline Obsidian-style wikilinks and backlinks, a local graph, and a source and license statement; their math renders locally at build time with KaTeX ($...$ inline, $$...$$ display, \\vv macro).',
+        'The notes library (/notes/) groups all 15 notes into default-collapsed stage disclosures and adds client-side search plus a stage filter backed by /notes/search-index.json; matching stages open automatically, clearing restores the collapsed view, and the complete list works without JavaScript.',
+        'The knowledge graph (/notes/graph/) presents two views of one real graph model — the course-map SVG with stage highlighting, edge toggles, zoom, and keyboard-focus tracing, plus a distinct Obsidian-style graph (#obsidian-graph) with force-directed layout, draggable nodes, pan/zoom, neighbour tracing, stage colours, click-to-open links, and ?focus=<slug>#obsidian-graph deep links; nodes are real links and a complete text directory works without JavaScript.',
+        'Every page has a top-left sidebar search that submits to /notes/?q=... without JavaScript and shows live matching-note links from the search index with JavaScript, above visible Notes library, Knowledge graph, and Obsidian graph links so both graph views are one click away.',
+        'Algebra 1/Extended offers a concise Study Map landing page and four standalone Stage pages with return and previous/next navigation, checkpoint and worked answers, and links to each stage\'s notes with prerequisites.',
+        'A wider desktop layout pairs the rail and article (container up to 1440px, article up to 1040px) and lets plain prose fill the article column while code and math scroll independently; list rows and reading rhythm follow the old warm-paper, hairline, text-first reference with subject colors and comfortable spacing.',
+        'English and Simplified Chinese Info copy is rewritten clearly and concisely, with dedicated License and Changelog pages added to the Info section bar.',
+        'Project licensing is set out for MIT code (including catalog, graph, and search UI) and CC BY-NC-SA 4.0 original content and illustrations (including the 15 notes and catalog data).',
+        'AI token usage is aggregated automatically from local project-attributed records, with counting starting at 2026-12-25 10:52 UTC+08 and the page showing the last-updated time and coverage.',
+        'An automatic token refresh hook and contributor/agent guidance are in place (npm run tokens:update; local Git pre-commit hook).',
+        'The Agent Guide offers one-click copyable English and Simplified Chinese prompts that carry the current project rules into an agent session.',
+        'The Agent Guide and copyable prompts include a Git getting-started workflow: clone the public repository, install Node 24 dependencies, run checks, work on a topic branch, and open a pull request.',
+        'Contributor guidance makes issues optional: contributors can submit original notes and illustrations through a fork/branch pull request or a GitHub web upload for review and approval by repository administrators or maintainers.',
+        'Dedicated validators and tests cover the notes, search index, graph, and catalog: scripts/validate-algebra-1e.mjs, scripts/validate-catalog.mjs, and scripts/catalog.test.mjs, wired into npm run check alongside the 40-route validator.',
+        'This Changelog is presented as an expandable Git-style timeline with dated entries; select an entry to reveal every update detail.',
+      ],
+      'zh-Hans': [
+        '概览页以学科与课程入口开始，并提供有呼吸感的两栏目录：数学 → 代数 → 笔记与 Algebra 1/Extended 课程使用原生默认折叠的层级、细分隔线、学科颜色与 localStorage 展开状态记忆；src/data/catalog.ts 中的统一目录驱动首页、/subjects/、/courses/ 与 /courses/algebra-1-extended/notes/。',
+        '15 篇独立的 Algebra 1/Extended 笔记（/notes/<slug>/）覆盖四个阶段，包含定义、定理与证明、例题、带答案的练习、要点、先修要求、See Also 链接、行内 Obsidian 风格 wikilink 与反向链接、局部知识图及来源和许可说明；公式在构建时使用本地 KaTeX 渲染（$...$ 行内公式、$$...$$ 独立公式、\\vv 宏）。',
+        '笔记库（/notes/）将全部 15 篇笔记放入默认折叠的阶段折叠面板，并通过 /notes/search-index.json 提供客户端搜索与阶段筛选；匹配阶段会自动展开，清除后恢复折叠，禁用 JavaScript 时完整列表仍可使用。',
+        '知识图（/notes/graph/）以两种视图呈现同一套真实图谱模型——课程图谱 SVG 支持阶段高亮、连线开关、缩放与键盘聚焦追踪；独立的 Obsidian 风格图采用力导向布局，支持拖动节点、平移缩放、邻居追踪、阶段配色、点击打开笔记与 ?focus= 深链接；节点都是真实链接，完整的文本目录在无 JavaScript 时仍可使用。',
+        '每个页面左上侧栏都有笔记搜索：无 JavaScript 时提交到 /notes/?q=...，有 JavaScript 时显示搜索索引中的实时匹配笔记链接；下方直接可见笔记库、知识图与 Obsidian 图入口，两种图谱随时一键打开。',
+        'Algebra 1/Extended 提供简洁的 Study Map 入口页与四个独立阶段页面，包含返回及上一阶段/下一阶段导航、检查点与参考答案，并链接各阶段笔记及先修要求。',
+        '更宽的桌面布局将侧栏与正文并列（容器最高 1440px，正文最高 1040px），纯文本占满正文列，代码与公式独立滚动；列表行距与阅读节奏参考旧版暖纸、细分隔线、文本优先的排版，并保留学科颜色与舒适间距。',
+        '英文与简体中文 Info 文案经过清晰简洁的重写，Info 栏目栏新增独立的许可证与更新日志页面。',
+        '项目授权明确区分 MIT 代码（包括目录、知识图与搜索界面）与 CC BY-NC-SA 4.0 原创内容及插图（包括 15 篇笔记与目录数据）。',
+        'AI Token 用量根据本地归属本项目的记录自动汇总，计数起点为 2026-12-25 10:52 UTC+08，页面显示最后更新时间与覆盖范围。',
+        '已加入自动 Token 刷新钩子以及贡献者与 Agent 指引（npm run tokens:update；本地 Git pre-commit 钩子）。',
+        'Agent 指引提供可一键复制的英文与简体中文提示词，便于把当前项目规则带入 Agent 会话。',
+        'Agent 指引与可复制提示词加入从 Git 开始的流程：克隆公开仓库、安装 Node 24 依赖、运行检查、在主题分支上修改并发起 pull request。',
+        '贡献指引将 issue 改为可选：贡献者可通过 fork/分支 pull request 或 GitHub 网页上传提交原创笔记与插图，由仓库管理员或维护者审核批准后合并。',
+        '专门的校验脚本与测试覆盖笔记、搜索索引、知识图与目录：scripts/validate-algebra-1e.mjs、scripts/validate-catalog.mjs 与 scripts/catalog.test.mjs，并与 40 条路由校验一同接入 npm run check。',
+        '更新日志采用可展开的 Git 风格时间线，按日期列出条目；点击条目即可查看全部更新细节。',
+      ],
+    },
+  },
+];
+---
+
+<div class="page-head">
+  <h1>{isZh ? '更新日志' : 'Changelog'}</h1>
+  <p class="lede">
+    {
+      isZh
+        ? 'KnowledgeBase 经核实的读者可见更新，最新在前。'
+        : 'Verified, reader-facing updates to KnowledgeBase, newest first.'
+    }
+  </p>
+</div>
+
+<section
+  id="changelog"
+  class="changelog"
+  aria-label={isZh ? '更新日志条目' : 'Changelog entries'}
+>
+  <p class="note changelog-hint">
+    {
+      isZh
+        ? '点击任一条目展开全部更新细节，再次点击即可收起。'
+        : 'Select an entry to expand all update details, and select it again to collapse.'
+    }
+  </p>
+  <ol class="timeline">
+    {
+      entries.map((entry) => (
+        <li class="timeline-item">
+          <details class="timeline-entry" id={entry.id ?? `changelog-${entry.date}`}>
+            <summary class="timeline-summary">
+              <span class="timeline-heading">
+                <span class="timeline-meta">
+                  <time datetime={entry.date}>{entry.date}</time>
+                </span>
+                <span class="timeline-title">{entry.title[lang]}</span>
+                <span class="timeline-brief">{entry.summary[lang]}</span>
+              </span>
+              <span class="timeline-chevron" aria-hidden="true">
+                +
+              </span>
+            </summary>
+            <div class="timeline-body">
+              <ul class="checklist timeline-list">
+                {entry.items[lang].map((item) => (
+                  <li>{item}</li>
+                ))}
+              </ul>
+            </div>
+          </details>
+        </li>
+      ))
+    }
+  </ol>
+</section>
+
+<style>
+  .changelog-hint {
+    margin: 0 0 1rem;
+    max-width: none;
+  }
+
+  .timeline {
+    --timeline-pad: 1.9rem;
+    --timeline-line-x: 0.55rem;
+    --timeline-dot: 0.62rem;
+    --timeline-dot-top: 0.98rem;
+    position: relative;
+    display: grid;
+    gap: 0;
+    max-width: none;
+    margin: 0;
+    padding: 0 0 0 var(--timeline-pad);
+    list-style: none;
+  }
+
+  .timeline-item {
+    position: relative;
+    margin: 0;
+    padding: 0 0 0.65rem;
+    max-width: none;
+  }
+
+  .timeline-item:last-child {
+    padding-bottom: 0;
+  }
+
+  /* Continuous connector line, independent of whether an entry is expanded. */
+  .timeline-item::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(var(--timeline-line-x) - var(--timeline-pad));
+    width: 2px;
+    border-radius: 2px;
+    background: var(--line-strong);
+  }
+
+  .timeline-item:first-child::before {
+    top: calc(var(--timeline-dot-top) + var(--timeline-dot) / 2);
+  }
+
+  .timeline-item:last-child::before {
+    bottom: auto;
+    height: calc(var(--timeline-dot-top) + var(--timeline-dot) / 2);
+  }
+
+  /* Node marker sits on the connector line, outside the card overflow. */
+  .timeline-item::after {
+    content: '';
+    position: absolute;
+    top: var(--timeline-dot-top);
+    left: calc(var(--timeline-line-x) - var(--timeline-dot) / 2 - var(--timeline-pad));
+    z-index: 1;
+    box-sizing: border-box;
+    width: var(--timeline-dot);
+    height: var(--timeline-dot);
+    border: 2px solid var(--accent);
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 3px var(--paper);
+  }
+
+  .timeline-entry {
+    overflow: hidden;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .timeline-summary {
+    position: relative;
+    display: block;
+    padding: 0.75rem 2.1rem 0.75rem 0.2rem;
+    cursor: pointer;
+    list-style: none;
+    transition: color 0.15s ease;
+  }
+
+  .timeline-summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .timeline-summary:hover .timeline-title {
+    text-decoration: underline;
+    text-underline-offset: 0.16em;
+  }
+
+  .timeline-summary:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+    border-radius: 2px;
+  }
+
+  .timeline-heading {
+    display: block;
+  }
+
+  .timeline-meta {
+    display: block;
+    margin-bottom: 0.1rem;
+    color: var(--ink-soft);
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    letter-spacing: 0.02em;
+    line-height: 1.4;
+  }
+
+  .timeline-title {
+    display: block;
+    color: var(--ink);
+    font-family: var(--font-serif);
+    font-size: 1.1rem;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .timeline-brief {
+    display: block;
+    margin-top: 0.18rem;
+    color: var(--ink-soft);
+    font-family: var(--font-serif);
+    font-size: 0.94rem;
+    line-height: 1.5;
+  }
+
+  .timeline-chevron {
+    position: absolute;
+    top: 0.68rem;
+    right: 0.25rem;
+    color: var(--link);
+    font-family: var(--font-mono);
+    font-size: 1.05rem;
+    line-height: 1;
+    transition: transform 0.15s ease;
+  }
+
+  .timeline-entry[open] .timeline-chevron {
+    transform: rotate(45deg);
+  }
+
+  .timeline-entry[open] .timeline-summary {
+    border-bottom: 1px solid var(--line);
+  }
+
+  .timeline-body {
+    padding: 0.75rem 0.2rem 0.85rem;
+  }
+
+  .timeline-body .timeline-list {
+    max-width: none;
+    margin: 0;
+  }
+
+  .timeline-body .timeline-list li {
+    max-width: none;
+  }
+
+  @media (max-width: 620px) {
+    .timeline {
+      --timeline-pad: 1.55rem;
+      --timeline-line-x: 0.42rem;
+    }
+
+    .timeline-summary {
+      padding: 0.55rem 1.9rem 0.55rem 0.15rem;
+    }
+
+    .timeline-title {
+      font-size: 1.02rem;
+    }
+
+    .timeline-brief {
+      font-size: 0.9rem;
+    }
+
+    .timeline-body {
+      padding: 0.5rem 0.15rem 0.55rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .timeline-chevron,
+    .timeline-summary {
+      transition: none;
+    }
+  }
+</style>

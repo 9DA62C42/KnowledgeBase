@@ -1,0 +1,158 @@
+---
+// SPDX-License-Identifier: MIT
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import CatalogNoteList from '../../../components/CatalogNoteList.astro';
+import { courseDirectory } from '../../../data/catalog';
+import { withBase } from '../../../lib/site';
+
+const courseId = 'algebra-1-extended';
+const view = courseDirectory.find((item) => item.course.id === courseId);
+
+if (!view) {
+  throw new Error(`Missing catalog course "${courseId}" for the course notes index.`);
+}
+
+const { course, stages, noteCount } = view;
+---
+
+<BaseLayout
+  label="Course notes"
+  description={`Complete notes index for ${course.title}: ${noteCount} notes in study order across ${course.stages} stages.`}
+  documentTitle={`${course.title} Notes Index · KnowledgeBase`}
+>
+  <div class="page-head">
+    <p class="course-eyebrow">
+      <a href={withBase(course.studyMapHref)}>← {course.title} Study Map</a>
+    </p>
+    <h1>{course.title} — Notes index</h1>
+    <p class="lede">
+      Every note in {course.title}, in study order across the {course.stages} Study Map stages.
+    </p>
+    <nav class="text-links" aria-label="Course notes links">
+      <a class="text-link--lead" href={withBase('/courses/')}>All courses</a>
+      <a href={withBase(course.graphHref ?? `${course.href}#course-map`)}>Course map graph</a>
+    </nav>
+  </div>
+
+  <section id="course-notes" aria-labelledby="course-notes-title">
+    <div class="course-notes-head">
+      <h2 id="course-notes-title">All course notes</h2>
+      <span class="course-notes-count">
+        {noteCount} notes · {stages.length} stages
+      </span>
+    </div>
+
+    {
+      stages.map((stage) => {
+        const headingId = `stage-${stage.number}-notes`;
+        return (
+          <section
+            class="stage-block"
+            id={`stage-${stage.number}-notes`}
+            aria-labelledby={headingId}
+            data-stage={stage.number}
+          >
+            <div class="stage-block-head">
+              <h3 id={headingId}>
+                Stage {stage.number} · {stage.title}
+              </h3>
+              <span class="stage-count">
+                {stage.notes.length} {stage.notes.length === 1 ? 'note' : 'notes'}
+              </span>
+            </div>
+            <CatalogNoteList
+              notes={stage.notes}
+              label={`Stage ${stage.number} notes in ${course.title}`}
+            />
+          </section>
+        );
+      })
+    }
+  </section>
+</BaseLayout>
+
+<style>
+  .course-eyebrow a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+  }
+
+  .text-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2rem 1.1rem;
+    margin-top: 0.75rem;
+    padding-top: 0.65rem;
+    border-top: 1px solid var(--line);
+    font-family: var(--font-sans);
+    font-size: 0.86rem;
+  }
+
+  .text-links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    color: var(--link);
+    font-weight: 500;
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--link) 45%, transparent);
+    text-underline-offset: 0.16em;
+  }
+
+  .text-links a:hover {
+    text-decoration-color: currentColor;
+  }
+
+  .text-link--lead {
+    font-weight: 600;
+  }
+
+  .course-notes-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.3rem 0.75rem;
+    margin-bottom: 0.25rem;
+  }
+
+  .course-notes-head h2 {
+    margin: 0;
+    font-size: clamp(1.2rem, 2.4vw, 1.4rem);
+  }
+
+  .course-notes-count {
+    color: var(--ink-soft);
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    letter-spacing: 0.02em;
+  }
+
+  .stage-block {
+    margin-top: 0.9rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .stage-block-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem 0.75rem;
+  }
+
+  .stage-block-head h3 {
+    margin: 0;
+    font-size: 1rem;
+    line-height: 1.4;
+  }
+
+  .stage-count {
+    color: var(--ink-soft);
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.02em;
+  }
+</style>

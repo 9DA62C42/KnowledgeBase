@@ -1,0 +1,98 @@
+---
+// SPDX-License-Identifier: MIT
+import BaseLayout from '../layouts/BaseLayout.astro';
+import CourseDirectory from '../components/CourseDirectory.astro';
+import DirectoryPersistence from '../components/DirectoryPersistence.astro';
+import SubjectDirectory from '../components/SubjectDirectory.astro';
+import { withBase } from '../lib/site';
+---
+
+<BaseLayout
+  label="Overview"
+  description="Study notes organised by subject and field, with staged course Study Maps."
+>
+  <div class="page-head">
+    <h1>KnowledgeBase</h1>
+    <p class="lede">
+      Study notes organised by subject and field, with staged course Study Maps.
+    </p>
+  </div>
+
+  <div class="home-directories">
+    <section id="subjects" aria-labelledby="subjects-title">
+      <div class="directory-head">
+        <h2 id="subjects-title">Subjects</h2>
+        <a class="section-link" href={withBase('/subjects/')}>All subjects →</a>
+      </div>
+      <SubjectDirectory collapsible={true} showSummaries={false} />
+    </section>
+
+    <section id="courses" aria-labelledby="courses-title">
+      <div class="directory-head">
+        <h2 id="courses-title">Courses</h2>
+        <a class="section-link" href={withBase('/courses/')}>All courses →</a>
+      </div>
+      <CourseDirectory collapsible={true} headingLevel={3} />
+    </section>
+  </div>
+
+  <DirectoryPersistence />
+</BaseLayout>
+
+<style>
+  .home-directories {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: clamp(1.5rem, 4vw, 3rem);
+  }
+
+  .home-directories > section {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .directory-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.4rem 0.85rem;
+    padding-bottom: 0.45rem;
+    border-bottom: 2px solid var(--accent);
+  }
+
+  .directory-head h2 {
+    margin: 0;
+    font-size: clamp(1.35rem, 2.5vw, 1.55rem);
+  }
+
+  .section-link {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    min-height: 40px;
+    padding: 0.15rem 0;
+    color: var(--link);
+    font-family: var(--font-sans);
+    font-size: 0.84rem;
+    font-weight: 500;
+    line-height: 1.35;
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--link) 45%, transparent);
+    text-underline-offset: 0.16em;
+    white-space: nowrap;
+  }
+
+  .section-link:hover {
+    text-decoration-color: currentColor;
+  }
+
+  @media (max-width: 760px) {
+    .home-directories {
+      grid-template-columns: 1fr;
+      gap: 1.9rem;
+    }
+  }
+</style>

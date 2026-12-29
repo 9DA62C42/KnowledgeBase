@@ -1,0 +1,408 @@
+---
+import type { InfoLang } from '../../lib/info';
+import { siteConfig } from '../../config';
+
+interface Props {
+  lang: InfoLang;
+}
+
+const { lang } = Astro.props;
+const isZh = lang === 'zh-Hans';
+const cloneUrl = `${siteConfig.repositoryUrl}.git`;
+
+const promptText = isZh
+  ? `你正在 KnowledgeBase 仓库中工作；这是一个使用 Astro 的静态网站，目标环境为 Node 24。
+
+## 你的任务（请修改这一段）
+[把这一行替换为你希望完成的具体改动。]
+
+## 从 Git 开始
+- 克隆公开仓库并进入本地检出目录（使用 fork 流程时，将地址换成你的 fork 地址）：
+  git clone ${cloneUrl}
+  cd KnowledgeBase
+- 使用 Node 24（见 .nvmrc）：运行 nvm use 选择该版本，或用版本管理器安装 Node.js 24，然后运行 npm ci 安装依赖。
+- 运行 npm run check 校验全部数据、运行测试、构建并检查 40 条路由，运行 npm run tokens:update 刷新 src/data/ai-token-usage.json 中的汇总 Token 数据；运行 npm run hooks:install 可安装本地 pre-commit 钩子。
+- 从当前基础分支创建主题分支，例如 git switch -c <topic-branch>；在主题分支上进行聚焦的修改，然后运行 npm run check（如修改了笔记或目录，同时运行 npm run validate:notes 与 npm test；如修改了 Token 工具，运行 npm run tokens:test），并查看 git status 与 git diff。你也可以在 GitHub 网页上传文件后发起 pull request。
+- 在主题分支上提交这项聚焦的改动（例如 git add <files> 与 git commit），推送到你的 fork 并向上游仓库发起 pull request，或通过 GitHub 网页上传后发起 pull request。Issue 不是创作、提交或小幅修改的前置条件；如需讨论可自愿使用。管理员或维护者审核并批准后才会合并，并负责发布与部署。
+
+## 先阅读
+- 先阅读仓库根目录的 README.md、CONTRIBUTING.md 与 AGENTS.md（CLAUDE.md 同步副本），再阅读与任务相关的文件；遵循其中的项目结构、内容与贡献规则。
+- 全站共 40 条 HTML 路由及搜索/图谱索引端点：概览首页（/）、学科目录（/subjects/）、课程目录（/courses/，学科 → 课程可展开层级，展开课程显示按顺序排列的 Stage 链接及单一 Study Map / 全部笔记入口）、Algebra 1/Extended Study Map（/courses/algebra-1-extended/，含课程图 #course-map 与文本目录备选）与课程笔记索引（/courses/algebra-1-extended/notes/）、四个独立阶段页面、15 篇独立笔记（/notes/<slug>/，保留局部 Quartz 图与关系列表）、笔记搜索页（/notes/）、全站 Quartz 笔记图（/notes/graph/，展示全部已发布笔记及真实链接，不含课程或阶段节点，侧栏仅提供单一 All notes graph 入口），以及 /info/ 与 /info/zh/ 下各 7 个英文/简体中文 Info 页面。页面位于 src/pages/，组件位于 src/components/（Info 文案位于 src/components/info/，笔记与图谱组件位于 notes/ 与 graph/，课程图组件位于 graph/CourseMapGraph.astro，Quartz 图谱组件位于 graph/QuartzGraph.astro），共享辅助代码位于 src/lib/（目录、笔记、搜索、课程图与全站 Quartz 图谱数据及组件渲染），数据位于 src/data/（含 algebra-1e-notes/、published-notes.ts 与 catalog.ts），样式位于 src/styles/global.css，校验脚本位于 scripts/（validate.mjs、validate-algebra-1e.mjs、validate-catalog.mjs、catalog.test.mjs、quartz-graph.test.mjs、sync-quartz-graph-assets.mjs）。
+- 内部链接继续使用 withBase() 保持子路径兼容（Info 同时使用 infoPath()）；修改 Info 时请同时更新英文与简体中文文案；修改目录时同步 src/data/catalog.ts，修改笔记时同步笔记数据与校验。
+
+## 实现
+- 在现有仓库与工作区中实现上面的任务。保持改动聚焦，保留稳定的 id 与锚点。
+- 只添加原创或授权兼容、来源明确的内容；你可以按现有内容、来源与授权要求自行创建原创笔记和插图。笔记中的行内 wikilink 只能解析到真实笔记或章节，解析逻辑位于 src/lib/wikilinks.ts 与 src/lib/notes-render.ts。
+
+## 许可证与隐私
+- 网站应用与基础设施代码采用 MIT 许可证（LICENSES/MIT.txt）。原创笔记、课程内容、插图及生成它们的代码采用 CC BY-NC-SA 4.0 许可证（LICENSES/CC-BY-NC-SA-4.0.txt）；署名 KnowledgeBase contributors。范围对应关系与 SPDX 约定见 LICENSES/README.md。
+- 第三方材料与 npm 依赖继续适用其自身许可证与署名要求。
+- 请将个人数据、用户主目录路径、凭据、API 密钥、私人导出与会话日志排除在仓库之外；只记录经核实、归属于本项目的 AI Token 用量。
+
+## 更新日志与 Token 用量
+- 每项用户可见改动都要在 src/components/info/InfoChangelog.astro 的 entries 列表最前面添加带日期的条目（中英文同步更新）。
+- 每次更新后都要在 Node 24 下运行 npm run tokens:update。该命令从计数起点 2026-12-25 10:52 UTC+08 开始，把本地归属于当前 checkout 的 OpenCode 与 Codex 记录汇总到 src/data/ai-token-usage.json；其他 Agent/工具、bot 工作区会话以及云端或外部会话不在统计范围内。修改 Token 统计脚本时请运行 npm run tokens:test。
+- 在本地 checkout 中运行 npm run hooks:install 可安装 pre-commit 钩子，在提交时刷新并暂存汇总后的 Token 文件；刷新失败不会阻止提交。
+
+## 检查与交接
+- 如使用本地检出，在 Node 24 下运行 npm run check（覆盖全部校验器、测试、构建和 40 条路由检查）；修改笔记或目录时同时运行 npm run validate:notes 与 npm test。测试子路径构建时，请为构建和检查传入相同的 BASE_PATH，例如 BASE_PATH=/preview npm run check。涉及界面改动时，还要检查移动端重排、键盘操作以及浅色与深色主题。通过 GitHub 网页上传时，CI 会在 pull request 上运行检查；请在说明中注明未在本地验证的部分。
+- 推送到你的 fork 并向上游仓库发起 pull request，或通过 GitHub 网页上传后发起 pull request；如果无法推送或上传，请保留主题分支与工作区，并在说明中列出改动的文件、运行过的命令及结果，以及尚未验证的部分。管理员或维护者负责审阅、批准、合并、发布、部署与 LAN 构建。`
+  : `You are working in the KnowledgeBase repository, a static Astro site targeting Node 24.
+
+## Your task (edit this section)
+[Replace this line with the specific change you want completed.]
+
+## Start from Git
+- Clone the public repository and enter the checkout (replace the URL with your fork URL when using the fork workflow):
+  git clone ${cloneUrl}
+  cd KnowledgeBase
+- Use Node 24 (see .nvmrc): run nvm use to select it, or install Node.js 24 with your version manager, then install dependencies with npm ci.
+- Run npm run check to validate all data, run tests, build, and verify all 40 routes, and run npm run tokens:update to refresh the aggregate token data in src/data/ai-token-usage.json. Run npm run hooks:install to install the local pre-commit hook.
+- Create a topic branch from your current base branch, for example git switch -c <topic-branch>. Make focused edits on the topic branch, then run npm run check (plus npm run validate:notes and npm test if notes or catalog files changed, and npm run tokens:test if token tooling changed) and review git status and git diff. You can also upload files on GitHub's web interface and open a pull request.
+- Commit the focused change on the topic branch (for example git add <files> and git commit), push it to your fork, and open a pull request against the upstream repository, or upload files on GitHub's web interface and open a pull request. An issue is optional for discussion and is not required before creating, submitting, or making a small change. Repository administrators or maintainers review and approve before merging and handle releases and deployments.
+
+## Read first
+- Read README.md, CONTRIBUTING.md, and AGENTS.md (with its mirror CLAUDE.md) in the repository root, then the files relevant to the task. Follow their project structure, content, and contribution rules.
+- The site renders 40 HTML routes plus the search and graph index endpoints: the Overview home page (/), Subjects directory (/subjects/), Courses directory (/courses/, expandable subject → course rows whose course view lists ordered Stage links plus one Study Map entry and one All notes link), the Algebra 1/Extended Study Map (/courses/algebra-1-extended/, including the course map graph at #course-map with its text directory fallback) and course notes index (/courses/algebra-1-extended/notes/), four standalone Stage pages, 15 standalone notes (/notes/<slug>/, each keeping its local Quartz graph and relation lists), the notes search page (/notes/), the site-wide Quartz all-notes graph (/notes/graph/, all published notes and their real links, no course or stage nodes; the sidebar offers a single All notes graph entry), and seven English/Simplified Chinese Info views under /info/ and /info/zh/. Pages are in src/pages/, components in src/components/ (Info copy in src/components/info/, note and graph components in notes/ and graph/, the course-map component in graph/CourseMapGraph.astro, the Quartz wrapper in graph/QuartzGraph.astro), shared helpers in src/lib/ (catalog, notes, search, course-map and all-notes Quartz graph data/render), data in src/data/ (including algebra-1e-notes/, published-notes.ts, and catalog.ts), styles in src/styles/global.css, and validators/tests in scripts/ (validate.mjs, validate-algebra-1e.mjs, validate-catalog.mjs, catalog.test.mjs, quartz-graph.test.mjs, sync-quartz-graph-assets.mjs).
+- Keep internal links base-aware with withBase() (and infoPath() for Info), update English and Simplified Chinese Info copy together, update src/data/catalog.ts for directory changes, and keep note data and validators in sync for note changes.
+
+## Implement
+- Implement the task above in the existing repository and working tree. Keep the change focused and preserve stable ids and anchors.
+- Add only original or compatibly licensed content with visible sources; you can create original notes and illustrations yourself following the content, source, and license rules. Inline wikilinks in notes must resolve to real notes or sections via src/lib/wikilinks.ts and src/lib/notes-render.ts.
+
+## Licenses and privacy
+- Website application and infrastructure code is MIT-licensed (LICENSES/MIT.txt). Original notes, course lessons, illustrations, and the code that generates them are CC BY-NC-SA 4.0 (LICENSES/CC-BY-NC-SA-4.0.txt); attribution is KnowledgeBase contributors. See LICENSES/README.md for the scope map and SPDX convention.
+- Third-party material and npm dependencies keep their own licenses and attribution.
+- Keep personal data, home-directory paths, credentials, API keys, private exports, and session logs out of the repository; record only verified, project-attributed AI token usage.
+
+## Changelog and token usage
+- For each user-visible change, prepend a dated entry to the entries list in src/components/info/InfoChangelog.astro, in both English and Simplified Chinese.
+- After every update, run npm run tokens:update with Node 24. It aggregates local OpenCode and Codex records attributable to this checkout into src/data/ai-token-usage.json from the counting start 2026-12-25 10:52 UTC+08; other agents/tools, bot-workspace sessions, and cloud-side or external sessions are not covered. Run npm run tokens:test when changing token tooling.
+- In a local checkout, npm run hooks:install installs the pre-commit hook that refreshes and stages the aggregate token file on commit; a failed refresh does not block commits.
+
+## Checks and handoff
+- When working in a local checkout, run npm run check with Node 24 (all validators, tests, build, and all 40 routes); for notes or catalog changes also run npm run validate:notes and npm test. When testing a subpath build, pass the same BASE_PATH to the build and checks, for example BASE_PATH=/preview npm run check. For UI changes, also check mobile reflow, keyboard use, and light and dark themes. With a GitHub web upload, CI runs checks on the pull request; note in the pull request description what was not verified locally.
+- Push the topic branch to your fork and open a pull request against the upstream repository, or upload files on GitHub's web interface and open a pull request. If you cannot push or upload, leave the topic branch and working tree ready and report the files changed, commands run and their results, and anything unverified; repository administrators or maintainers review, approve, and merge pull requests and handle releases, deployments, and LAN builds.`;
+
+const copyUi = isZh
+  ? {
+      heading: '复制给 Agent 的提示词',
+      intro:
+        '把这段纯文本提示词粘贴到 AI 编程 Agent 的对话中；请先把“你的任务”一段改成你要完成的具体工作。',
+      label: 'Agent 提示词 · 简体中文',
+      button: '复制提示词',
+      buttonAria: '复制提示词（简体中文版，供 AI Agent 使用）',
+      promptLabel: '可复制的 Agent 提示词全文',
+      success: '提示词已复制到剪贴板。',
+      error: '自动复制失败，已选中提示词全文；请按 Ctrl+C（Mac 上为 ⌘C）手动复制。',
+    }
+  : {
+      heading: 'Copy prompt for your agent',
+      intro:
+        'Paste this plain-text prompt into your AI coding agent chat. First replace the “Your task” section with the work you want done.',
+      label: 'Agent prompt · English',
+      button: 'Copy prompt',
+      buttonAria: 'Copy prompt: English version for an AI agent',
+      promptLabel: 'Copyable prompt text',
+      success: 'Prompt copied to the clipboard.',
+      error:
+        'Automatic copy failed. The prompt text is now selected — press Ctrl+C (⌘C on Mac) to copy it.',
+    };
+---
+
+<section id="agent-prompt" aria-labelledby="agent-prompt-heading">
+  <h2 id="agent-prompt-heading">{copyUi.heading}</h2>
+  <p>{copyUi.intro}</p>
+  <div
+    class="prompt-panel"
+    data-agent-prompt
+    data-prompt-lang={lang}
+    data-copy-success={copyUi.success}
+    data-copy-error={copyUi.error}
+  >
+    <div class="prompt-toolbar">
+      <p class="prompt-label" id="agent-prompt-label">{copyUi.label}</p>
+      <button
+        type="button"
+        class="prompt-copy-button"
+        data-copy-button
+        aria-controls="agent-prompt-text"
+        aria-label={copyUi.buttonAria}
+        hidden
+      >
+        <svg
+          class="prompt-copy-icon"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <rect x="9" y="9" width="11" height="11" rx="2"></rect>
+          <path d="M5 15V6a2 2 0 0 1 2-2h9"></path>
+        </svg>
+        <span>{copyUi.button}</span>
+      </button>
+    </div>
+    <div
+      class="prompt-text"
+      id="agent-prompt-text"
+      role="region"
+      aria-label={copyUi.promptLabel}
+      tabindex="0"
+      data-prompt-text
+    >{promptText}</div>
+    <p
+      class="prompt-feedback"
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+      data-copy-feedback
+    ></p>
+  </div>
+</section>
+
+<style>
+  .prompt-panel {
+    margin-top: 0.85rem;
+    overflow: visible;
+    border: 0;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .prompt-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.35rem 0.75rem;
+    padding: 0.45rem 0;
+    border-bottom: 1px solid var(--line);
+    background: transparent;
+    font-family: var(--font-sans);
+  }
+
+  .prompt-label {
+    max-width: none;
+    margin: 0;
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 0.82rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    line-height: 1.4;
+  }
+
+  .prompt-copy-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    max-width: 100%;
+    min-height: 36px;
+    padding: 0.28rem 0.65rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 4px;
+    background: transparent;
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 0.84rem;
+    font-weight: 600;
+    line-height: 1.3;
+    cursor: pointer;
+    transition:
+      border-color 0.15s ease,
+      color 0.15s ease;
+  }
+
+  .prompt-copy-button[hidden] {
+    display: none;
+  }
+
+  .prompt-copy-button:hover {
+    border-color: var(--ink-soft);
+    color: var(--ink);
+  }
+
+  .prompt-copy-button:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  .prompt-copy-icon {
+    flex: none;
+    width: 15px;
+    height: 15px;
+  }
+
+  .prompt-text {
+    max-width: 100%;
+    margin: 0.6rem 0 0;
+    padding: 0.75rem 0.85rem;
+    border-radius: 4px;
+    background: var(--code-bg);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    line-height: 1.58;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    word-break: break-word;
+    tab-size: 2;
+    user-select: text;
+  }
+
+  .prompt-text:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+  }
+
+  .prompt-feedback {
+    max-width: none;
+    margin: 0;
+    padding: 0.4rem 0;
+    color: var(--ink-soft);
+    font-family: var(--font-sans);
+    font-size: 0.82rem;
+    line-height: 1.45;
+  }
+
+  .prompt-feedback:empty {
+    padding: 0;
+  }
+
+  .prompt-feedback[data-state="success"] {
+    color: var(--ink);
+  }
+
+  .prompt-feedback[data-state="error"] {
+    padding-inline: 0.5rem;
+    background: var(--accent-soft);
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  @media (max-width: 480px) {
+    .prompt-toolbar {
+      align-items: center;
+    }
+
+    .prompt-copy-button {
+      width: auto;
+    }
+
+    .prompt-text {
+      padding: 0.65rem 0.7rem;
+      font-size: 0.78rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .prompt-copy-button {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  const legacyCopy = (text) => {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.setAttribute('tabindex', '-1');
+    area.style.position = 'fixed';
+    area.style.top = '0';
+    area.style.left = '-9999px';
+    area.style.width = '1px';
+    area.style.height = '1px';
+    area.style.padding = '0';
+    area.style.border = '0';
+    area.style.opacity = '0';
+    area.style.fontSize = '16px';
+    document.body.appendChild(area);
+
+    let copied = false;
+    try {
+      area.focus({ preventScroll: true });
+      area.select();
+      area.setSelectionRange(0, text.length);
+      copied = document.execCommand('copy');
+    } catch (error) {
+      copied = false;
+    } finally {
+      area.remove();
+    }
+    return copied;
+  };
+
+  const copyToClipboard = async (text) => {
+    const clipboard = navigator.clipboard;
+    if (window.isSecureContext && clipboard && typeof clipboard.writeText === 'function') {
+      try {
+        await clipboard.writeText(text);
+        return true;
+      } catch (error) {
+        // Fall through to the textarea/execCommand path.
+      }
+    }
+    return legacyCopy(text);
+  };
+
+  const selectText = (element) => {
+    try {
+      element.focus({ preventScroll: true });
+      const selection = window.getSelection();
+      if (!selection) return;
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      selection.removeAllRanges();
+      selection.addRange(range);
+    } catch (error) {
+      // The prompt remains visible and selectable by hand.
+    }
+  };
+
+  document.querySelectorAll('[data-agent-prompt]').forEach((root) => {
+    const button = root.querySelector('[data-copy-button]');
+    const textElement = root.querySelector('[data-prompt-text]');
+    const feedback = root.querySelector('[data-copy-feedback]');
+    if (!(button instanceof HTMLButtonElement) || !textElement || !feedback) return;
+
+    const successMessage = root.getAttribute('data-copy-success') || '';
+    const errorMessage = root.getAttribute('data-copy-error') || '';
+    let feedbackTimer = 0;
+
+    const showFeedback = (state, message) => {
+      feedback.dataset.state = state;
+      if (feedback.textContent === message) {
+        feedback.textContent = '';
+        window.clearTimeout(feedbackTimer);
+        feedbackTimer = window.setTimeout(() => {
+          feedback.textContent = message;
+        }, 60);
+      } else {
+        feedback.textContent = message;
+      }
+    };
+
+    button.hidden = false;
+    button.addEventListener('click', async () => {
+      const text = textElement.textContent || '';
+      const copied = await copyToClipboard(text);
+      if (copied) {
+        showFeedback('success', successMessage);
+        button.focus({ preventScroll: true });
+      } else {
+        selectText(textElement);
+        showFeedback('error', errorMessage);
+      }
+    });
+  });
+</script>

@@ -1,0 +1,35 @@
+{
+  "name": "knowledgebase",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Public, source-backed knowledge base of study guides and reference notes.",
+  "type": "module",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "validate": "node scripts/validate.mjs",
+    "validate:notes": "node scripts/validate-algebra-1e.mjs",
+    "validate:catalog": "node scripts/validate-catalog.mjs",
+    "test": "node --test scripts/token-usage/update.test.mjs scripts/catalog.test.mjs scripts/quartz-graph.test.mjs",
+    "check": "node scripts/sync-quartz-graph-assets.mjs && node scripts/validate.mjs && node scripts/validate-algebra-1e.mjs && node --test scripts/token-usage/update.test.mjs scripts/catalog.test.mjs scripts/quartz-graph.test.mjs && astro build && node scripts/validate.mjs --dist && node scripts/validate-algebra-1e.mjs --dist && node scripts/validate-catalog.mjs",
+    "tokens:update": "node scripts/token-usage/update.mjs",
+    "tokens:test": "node --test scripts/token-usage/update.test.mjs",
+    "hooks:install": "node scripts/install-git-hooks.mjs",
+    "sync:graph": "node scripts/sync-quartz-graph-assets.mjs",
+    "predev": "node scripts/sync-quartz-graph-assets.mjs",
+    "prebuild": "node scripts/sync-quartz-graph-assets.mjs"
+  },
+  "dependencies": {
+    "@quartz-community/graph": "0.1.0",
+    "astro": "^7.5.3",
+    "d3": "7.9.2",
+    "katex": "0.16.11",
+    "pixi.js": "8.24.0",
+    "preact": "10.29.8",
+    "preact-render-to-string": "6.7.0"
+  }
+}

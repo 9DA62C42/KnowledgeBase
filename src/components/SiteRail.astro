@@ -1,0 +1,530 @@
+---
+import { withBase } from '../lib/site';
+import { contributingNavItem, getActiveNavItem, primaryNavItems } from '../lib/nav';
+
+const activeNav = getActiveNavItem(Astro.url.pathname, import.meta.env.BASE_URL);
+const notesSearchIndexUrl = withBase('/notes/search-index.json');
+const notesUrl = withBase('/notes/');
+---
+
+<aside class="rail" aria-label="Sidebar">
+  <div
+    class="rail-search"
+    data-site-search
+    data-index-url={notesSearchIndexUrl}
+    data-notes-url={notesUrl}
+  >
+    <form
+      class="rail-search-form"
+      role="search"
+      aria-label="Search notes"
+      action={notesUrl}
+      method="get"
+    >
+      <label class="visually-hidden" for="site-search">Search notes</label>
+      <input
+        id="site-search"
+        class="rail-search-input"
+        type="search"
+        name="q"
+        placeholder="Search notes"
+        autocomplete="off"
+        spellcheck="false"
+        aria-controls="site-search-results"
+        aria-describedby="site-search-status"
+      />
+      <button class="rail-search-submit" type="submit" aria-label="Search notes">
+        <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" focusable="false">
+          <circle cx="6.8" cy="6.8" r="4.3"></circle>
+          <path d="m10 10 3.6 3.6"></path>
+        </svg>
+      </button>
+    </form>
+    <p
+      id="site-search-status"
+      class="rail-search-status visually-hidden"
+      role="status"
+      aria-live="polite"
+      data-site-search-status
+    ></p>
+    <ul
+      id="site-search-results"
+      class="rail-search-results"
+      aria-label="Matching notes"
+      data-site-search-results
+      hidden
+    ></ul>
+  </div>
+
+  <nav class="rail-primary" aria-label="Primary">
+    <ul class="rail-list">
+      {
+        primaryNavItems.map((item) => {
+          const current =
+            activeNav && activeNav.item.key === item.key ? activeNav.current : undefined;
+
+          return (
+            <li>
+              <a
+                class="rail-link"
+                href={withBase(item.href)}
+                aria-current={current}
+                data-nav={item.key}
+              >
+                {item.key === 'overview' ? (
+                  <svg class="rail-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                    <path d="M8 4.3C6.8 3.4 5 3.1 2.6 3.3v8.2c2.4-.2 4.2.1 5.4 1 1.2-.9 3-1.2 5.4-1V3.3C11 3.1 9.2 3.4 8 4.3Z" />
+                    <path d="M8 4.3v8.2" />
+                  </svg>
+                ) : (
+                  <svg class="rail-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                    <circle cx="8" cy="8" r="5.5" />
+                    <path d="M8 7.3v3.3" />
+                    <circle class="rail-icon-dot" cx="8" cy="5" r="0.8" />
+                  </svg>
+                )}
+                <span>{item.label}</span>
+              </a>
+            </li>
+          );
+        })
+      }
+      <li class="rail-contribute">
+        <a
+          class="rail-link rail-contribute-link"
+          href={withBase(contributingNavItem.href)}
+          data-nav={contributingNavItem.key}
+        >
+          <span>{contributingNavItem.label}</span>
+          <span class="rail-arrow" aria-hidden="true">→</span>
+        </a>
+      </li>
+    </ul>
+  </nav>
+
+  <nav class="rail-browse" aria-label="Graph">
+    <p class="rail-browse-label">Graph</p>
+    <ul class="rail-browse-list">
+      <li>
+        <a class="rail-browse-link" href={`${withBase('/notes/graph/')}#obsidian-graph`}>
+          All notes graph
+        </a>
+      </li>
+    </ul>
+  </nav>
+</aside>
+
+<style>
+  .rail-search {
+    margin-bottom: 0.9rem;
+  }
+
+  .rail-search-form {
+    display: flex;
+    align-items: center;
+    gap: 0.1rem;
+    border-bottom: 1px solid var(--line-strong);
+    transition: border-color 0.15s ease;
+  }
+
+  .rail-search-form:focus-within {
+    border-bottom-color: var(--focus);
+  }
+
+  .rail-search-input {
+    min-width: 0;
+    flex: 1;
+    min-height: 36px;
+    padding: 0.25rem 0.1rem;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 0.84rem;
+    line-height: 1.4;
+  }
+
+  .rail-search-input::placeholder {
+    color: var(--ink-soft);
+    opacity: 1;
+  }
+
+  .rail-search-input:focus {
+    outline: none;
+  }
+
+  .rail-search-input:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+
+  .rail-search-input::-webkit-search-cancel-button {
+    cursor: pointer;
+  }
+
+  .rail-search-submit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--ink-soft);
+    cursor: pointer;
+  }
+
+  .rail-search-submit:hover {
+    color: var(--ink);
+  }
+
+  .rail-search-submit svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .rail-search-results {
+    display: grid;
+    gap: 0;
+    margin: 0.35rem 0 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--line);
+  }
+
+  .rail-search-results[hidden] {
+    display: none;
+  }
+
+  .rail-search-results :global(li) {
+    margin: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .rail-search-results :global(.rail-search-result) {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.4rem;
+    min-height: 36px;
+    padding: 0.35rem 0.1rem;
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 0.82rem;
+    line-height: 1.4;
+    text-decoration: none;
+  }
+
+  .rail-search-results :global(.rail-search-result:hover),
+  .rail-search-results :global(.rail-search-result:focus-visible) {
+    text-decoration: underline;
+    text-underline-offset: 0.14em;
+  }
+
+  .rail-search-results :global(.rail-search-result-meta) {
+    flex: none;
+    color: var(--ink-soft);
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+  }
+
+  .rail-search-results :global(.rail-search-empty) {
+    list-style: none;
+    padding: 0.45rem 0;
+    color: var(--ink-soft);
+    font-family: var(--font-sans);
+    font-size: 0.8rem;
+  }
+
+  .rail-browse {
+    margin-top: 0.9rem;
+    padding-top: 0.8rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .rail-browse-label {
+    margin: 0 0 0.25rem;
+    color: var(--ink-soft);
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.05em;
+    line-height: 1.4;
+    text-transform: uppercase;
+  }
+
+  .rail-browse-list {
+    display: grid;
+    gap: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .rail-browse-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    color: var(--ink-soft);
+    font-family: var(--font-sans);
+    font-size: 0.86rem;
+    font-weight: 500;
+    line-height: 1.35;
+    text-decoration: none;
+  }
+
+  .rail-browse-link:hover {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 0.16em;
+  }
+
+  @media (max-width: 899px) {
+    .rail-search {
+      margin-bottom: 0.65rem;
+      max-width: 22rem;
+    }
+
+    .rail-search-input {
+      min-height: 40px;
+    }
+
+    .rail-search-submit {
+      width: 40px;
+      height: 40px;
+    }
+
+    .rail-browse {
+      margin-top: 0.65rem;
+      padding-top: 0.55rem;
+    }
+
+    .rail-browse-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 1.1rem;
+    }
+
+    .rail-browse-link {
+      min-height: 40px;
+    }
+
+    .rail-search-results :global(.rail-search-result) {
+      min-height: 40px;
+    }
+  }
+
+  @media (max-width: 620px) {
+    .rail-browse-label {
+      display: none;
+    }
+
+    .rail-browse {
+      border-top: 0;
+      padding-top: 0;
+      margin-top: 0.35rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .rail-search-form {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  interface SearchEntry {
+    slug: string;
+    title: string;
+    stage: number;
+    order: number;
+    summary: string;
+    keywords: string[];
+    headings: string[];
+    text: string;
+  }
+
+  const root = document.querySelector<HTMLElement>('[data-site-search]');
+
+  if (root) {
+    const form = root.querySelector<HTMLFormElement>('.rail-search-form');
+    const input = root.querySelector<HTMLInputElement>('.rail-search-input');
+    const results = root.querySelector<HTMLUListElement>('[data-site-search-results]');
+    const status = root.querySelector<HTMLElement>('[data-site-search-status]');
+    const indexUrl = root.dataset.indexUrl ?? '';
+    const notesUrl = root.dataset.notesUrl ?? '/notes/';
+    const normalise = (value: string) => value.toLowerCase().replace(/\s+/g, ' ').trim();
+
+    let entries: SearchEntry[] | null = null;
+    let loading: Promise<void> | null = null;
+    let loadFailed = false;
+    let suppressFocusSearch = false;
+
+    const ensureEntries = (): Promise<void> => {
+      if (entries || loadFailed || !indexUrl) return Promise.resolve();
+      if (!loading) {
+        loading = fetch(indexUrl, { headers: { Accept: 'application/json' } })
+          .then(async (response) => {
+            if (!response.ok) throw new Error(`Search index request failed: ${response.status}`);
+            const data: unknown = await response.json();
+            if (!Array.isArray(data)) throw new Error('Unexpected search index shape.');
+            entries = data as SearchEntry[];
+          })
+          .catch(() => {
+            loadFailed = true;
+          });
+      }
+      return loading;
+    };
+
+    const closeResults = () => {
+      if (!results) return;
+      results.hidden = true;
+      results.replaceChildren();
+      if (status) status.textContent = '';
+    };
+
+    const runSearch = async () => {
+      if (!input || !results) return;
+      const rawQuery = input.value.trim();
+      const query = normalise(rawQuery);
+      if (!query) {
+        closeResults();
+        return;
+      }
+      if (status) status.textContent = 'Searching notes…';
+      await ensureEntries();
+      if (normalise(input.value) !== query) return;
+      if (!entries) {
+        if (status) {
+          status.textContent = 'Search index is unavailable. Press Enter to see all notes.';
+        }
+        results.replaceChildren();
+        results.hidden = true;
+        return;
+      }
+      const tokens = query.split(' ').filter(Boolean);
+      const matches = entries
+        .map((entry) => {
+          const title = entry.title.toLowerCase();
+          const keywordText = entry.keywords.join(' ').toLowerCase();
+          const headingText = entry.headings.join(' ').toLowerCase();
+          const summary = entry.summary.toLowerCase();
+          const text = entry.text.toLowerCase();
+          const haystack = `${title} ${keywordText} ${headingText} ${summary} ${text}`;
+          if (!tokens.every((token) => haystack.includes(token))) return null;
+          let score = 0;
+          for (const token of tokens) {
+            if (title.includes(token)) score += 14;
+            if (keywordText.includes(token)) score += 9;
+            if (headingText.includes(token)) score += 5;
+            if (summary.includes(token)) score += 3;
+            if (text.includes(token)) score += 1;
+          }
+          if (title.includes(query)) score += 18;
+          return { entry, score };
+        })
+        .filter((match): match is { entry: SearchEntry; score: number } => Boolean(match))
+        .sort((a, b) => b.score - a.score || a.entry.order - b.entry.order)
+        .slice(0, 6);
+
+      results.replaceChildren();
+      if (matches.length === 0) {
+        const empty = document.createElement('li');
+        empty.className = 'rail-search-empty';
+        empty.textContent = `No notes match “${rawQuery}”.`;
+        results.append(empty);
+        if (status) status.textContent = `No notes match “${rawQuery}”.`;
+      } else {
+        for (const { entry } of matches) {
+          const item = document.createElement('li');
+          const link = document.createElement('a');
+          link.className = 'rail-search-result';
+          link.href = `${notesUrl}${entry.slug}/`;
+          const title = document.createElement('span');
+          title.textContent = entry.title;
+          const meta = document.createElement('span');
+          meta.className = 'rail-search-result-meta';
+          meta.textContent = `Stage ${entry.stage}`;
+          link.append(title, meta);
+          item.append(link);
+          results.append(item);
+        }
+        if (status) {
+          status.textContent = `${matches.length} matching ${
+            matches.length === 1 ? 'note' : 'notes'
+          } for “${rawQuery}”. Press Enter to see all results.`;
+        }
+      }
+      results.hidden = false;
+    };
+
+    let debounce = 0;
+    input?.addEventListener('focus', () => {
+      if (suppressFocusSearch) {
+        suppressFocusSearch = false;
+        return;
+      }
+      if (input.value.trim()) void runSearch();
+    });
+    input?.addEventListener('input', () => {
+      window.clearTimeout(debounce);
+      if (!input.value.trim()) {
+        closeResults();
+        return;
+      }
+      debounce = window.setTimeout(() => void runSearch(), 110);
+    });
+    input?.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        closeResults();
+        return;
+      }
+      if (event.key === 'ArrowDown' && results && !results.hidden) {
+        const first = results.querySelector<HTMLAnchorElement>('a');
+        if (first) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    });
+    results?.addEventListener('keydown', (event) => {
+      const target = event.target as HTMLElement;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        suppressFocusSearch = true;
+        closeResults();
+        input?.focus();
+        return;
+      }
+      if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+      const links = Array.from(results.querySelectorAll<HTMLAnchorElement>('a'));
+      const current = links.indexOf(target.closest('a') as HTMLAnchorElement);
+      if (current < 0) return;
+      event.preventDefault();
+      if (event.key === 'ArrowDown') {
+        links[Math.min(links.length - 1, current + 1)]?.focus();
+      } else if (current === 0) {
+        input?.focus();
+      } else {
+        links[current - 1]?.focus();
+      }
+    });
+    form?.addEventListener('submit', () => {
+      // Let the native GET form open /notes/?q=...; close suggestions first.
+      closeResults();
+    });
+    document.addEventListener('click', (event) => {
+      if (!root.contains(event.target as Node)) {
+        closeResults();
+      }
+    });
+  }
+</script>

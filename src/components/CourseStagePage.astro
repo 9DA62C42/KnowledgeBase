@@ -1,0 +1,377 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { algebraOneExtended, courseStages } from '../data/algebra-1-extended';
+import { algebra1eNotes } from '../data/algebra-1e-notes/index.ts';
+import { renderMathInline, renderMathText } from '../lib/math';
+import { effectiveSeeAlso, noteHref, notesForStage } from '../lib/notes';
+import { withBase } from '../lib/site';
+
+interface Props {
+  stageNumber: 1 | 2 | 3 | 4;
+}
+
+const { stageNumber } = Astro.props;
+const stage = courseStages.find((item) => item.number === stageNumber);
+
+if (!stage) {
+  throw new Error(`Missing Algebra 1/Extended stage data for stage ${stageNumber}.`);
+}
+
+const stageHref = (number: number) => withBase(`/courses/algebra-1-extended/stage-${number}/`);
+const studyMapHref = withBase('/courses/algebra-1-extended/#study-map');
+const courseMapHref = withBase('/courses/algebra-1-extended/#course-map');
+const previousHref = stage.number > 1 ? stageHref(stage.number - 1) : null;
+const nextHref = stage.number < algebraOneExtended.stageCount ? stageHref(stage.number + 1) : null;
+const checkpointId = `checkpoint-${stage.number}`;
+const checkpointLabelId = `${checkpointId}-label`;
+const stageNotes = notesForStage(stage.number);
+const resolveNote = (slug: string) => algebra1eNotes.find((note) => note.slug === slug);
+---
+
+<BaseLayout
+  label={`Stage ${stage.number} · ${algebraOneExtended.title}`}
+  description={stage.summary}
+  documentTitle={`Stage ${stage.number}: ${stage.title} · ${algebraOneExtended.title} · KnowledgeBase`}
+>
+  <div class="page-head">
+    <div class="stage-context">
+      <p class="course-eyebrow">
+        <a href={studyMapHref}>← {algebraOneExtended.title} Study Map</a>
+        {' · '}
+        <a href={courseMapHref}>Course map graph</a>
+      </p>
+      <p class="panel-meta stage-meta">Stage {stage.number} of {algebraOneExtended.stageCount}</p>
+    </div>
+    <h1>
+      Stage {stage.number} · <Fragment set:html={renderMathInline(stage.title)} />
+    </h1>
+    <p class="lede">
+      <Fragment set:html={renderMathInline(stage.summary)} />
+    </p>
+  </div>
+
+  <div class="stage-intro">
+    {
+      stage.intro.map((paragraph) => (
+        <Fragment set:html={renderMathText(paragraph)} />
+      ))
+    }
+  </div>
+
+  <section id="stage-notes" class="stage-notes math-scope" aria-labelledby="stage-notes-title">
+    <div class="section-heading-row">
+      <h2 id="stage-notes-title">Study notes</h2>
+      <span class="stage-notes-count">{stageNotes.length} notes</span>
+    </div>
+    <ol class="stage-note-list">
+      {
+        stageNotes.map((note) => {
+          const prerequisites = note.prerequisites
+            .map((slug) => resolveNote(slug))
+            .filter(Boolean);
+          const seeAlso = effectiveSeeAlso(note);
+          return (
+            <li class="stage-note-item">
+              <p class="stage-note-head">
+                <span class="stage-note-number">{note.order}.</span>{' '}
+                <a href={withBase(noteHref(note.slug))}>{note.title}</a>
+              </p>
+              <div class="stage-note-summary">
+                <Fragment set:html={renderMathText(note.summary)} />
+              </div>
+              <p class="stage-note-relations">
+                <span class="stage-note-label">Prerequisites:</span>{' '}
+                {prerequisites.length > 0
+                  ? prerequisites.map((item, index) => (
+                      <>
+                        {index > 0 && <span aria-hidden="true">, </span>}
+                        <a href={withBase(noteHref(item!.slug))}>{item!.title}</a>
+                      </>
+                    ))
+                  : 'None — start here'}
+                {' · '}
+                <span class="stage-note-label">See also:</span>{' '}
+                {seeAlso.map((item, index) => (
+                  <>
+                    {index > 0 && <span aria-hidden="true">, </span>}
+                    <a href={withBase(noteHref(item!.slug))}>{item!.title}</a>
+                  </>
+                ))}
+              </p>
+            </li>
+          );
+        })
+      }
+    </ol>
+  </section>
+
+  {
+    stage.sections.map((section) => (
+      <section>
+        <h2>
+          <Fragment set:html={renderMathInline(section.heading)} />
+        </h2>
+        {section.body.map((paragraph) => (
+          <Fragment set:html={renderMathText(paragraph)} />
+        ))}
+      </section>
+    ))
+  }
+
+  <div class="panel checkpoint-panel" id={checkpointId} aria-labelledby={checkpointLabelId}>
+    <div class="panel-bar">
+      <h2 class="panel-label" id={checkpointLabelId}>
+        <Fragment set:html={renderMathInline(stage.checkpoint.title)} />
+      </h2>
+      <span class="panel-meta">
+        <Fragment set:html={renderMathInline(stage.checkpoint.meta)} />
+      </span>
+    </div>
+    <div class="panel-body">
+      <ol class="checklist checkpoint-list">
+        {
+          stage.checkpoint.items.map((item) => (
+            <li>
+              <Fragment set:html={renderMathText(item.prompt)} />
+            </li>
+          ))
+        }
+      </ol>
+      <details class="checkpoint-answers">
+        <summary>Show worked answers</summary>
+        <ol>
+          {
+            stage.checkpoint.items.map((item) => (
+              <li>
+                <Fragment set:html={renderMathText(item.answer)} />
+              </li>
+            ))
+          }
+        </ol>
+      </details>
+    </div>
+  </div>
+
+  <nav class="link-row stage-nav" aria-label={`Stage ${stage.number} navigation`}>
+    <a class="button-link" href={studyMapHref}>← Study Map</a>
+    {
+      previousHref && (
+        <a class="button-link" href={previousHref}>
+          ← Previous: Stage {stage.number - 1}
+        </a>
+      )
+    }
+    {
+      nextHref && (
+        <a class="button-link stage-next" href={nextHref}>
+          Next: Stage {stage.number + 1} →
+        </a>
+      )
+    }
+  </nav>
+</BaseLayout>
+
+<style>
+  .stage-context {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.3rem 1rem;
+    margin-bottom: 0.55rem;
+  }
+
+  .stage-context .course-eyebrow {
+    margin: 0;
+  }
+
+  .stage-context .course-eyebrow a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+  }
+
+  .stage-meta {
+    margin: 0;
+    line-height: 1.45;
+  }
+
+  .checkpoint-panel {
+    margin-top: clamp(2rem, 4vw, 2.75rem);
+  }
+
+  .stage-notes.math-scope {
+    --subject: #3b5f8c;
+    --subject-line: color-mix(in srgb, #3b5f8c 32%, var(--line));
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .stage-notes.math-scope {
+      --subject: #80a1c9;
+      --subject-line: color-mix(in srgb, #4773a9 48%, var(--line));
+    }
+  }
+
+  .stage-notes .section-heading-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .stage-notes .section-heading-row h2 {
+    margin: 0;
+  }
+
+  .stage-notes-count {
+    color: var(--ink-soft);
+    font-family: var(--font-sans);
+    font-size: 0.84rem;
+  }
+
+  .stage-note-list {
+    margin: 0;
+    padding: 0 0 0 1.1rem;
+    border-left: 2px solid var(--subject-line);
+    list-style: none;
+    max-width: none;
+  }
+
+  .stage-note-item {
+    padding: 0.75rem 0 0.8rem;
+  }
+
+  .stage-note-item + .stage-note-item {
+    border-top: 1px solid var(--line);
+  }
+
+  .stage-note-head {
+    display: grid;
+    grid-template-columns: 1.9rem minmax(0, 1fr);
+    column-gap: 0.35rem;
+    align-items: baseline;
+    margin: 0 0 0.25rem;
+    font-family: var(--font-serif);
+    font-size: 1.04rem;
+    font-weight: 600;
+  }
+
+  .stage-note-head a {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .stage-note-head .stage-note-number {
+    margin-right: 0;
+    color: var(--subject);
+    font-family: var(--font-sans);
+    font-size: 0.82rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .stage-note-summary {
+    font-size: 0.95rem;
+    line-height: 1.6;
+  }
+
+  .stage-note-summary :global(p) {
+    margin: 0 0 0.3rem;
+  }
+
+  .stage-note-summary :global(p:last-child) {
+    margin-bottom: 0.3rem;
+  }
+
+  .stage-note-summary :global(.math-display) {
+    margin: 0.5rem 0;
+  }
+
+  .stage-note-relations {
+    margin: 0;
+    color: var(--ink-soft);
+    font-family: var(--font-sans);
+    font-size: 0.83rem;
+    line-height: 1.55;
+  }
+
+  .stage-note-label {
+    font-weight: 600;
+    color: var(--ink-soft);
+  }
+
+  .checkpoint-list > li > :global(p) {
+    margin: 0 0 0.45rem;
+  }
+
+  .checkpoint-list > li > :global(p:last-child) {
+    margin-bottom: 0;
+  }
+
+  .checkpoint-answers {
+    margin-top: 0.9rem;
+    padding-top: 0.85rem;
+    border-top: 1px solid var(--line);
+    font-family: var(--font-serif);
+  }
+
+  .checkpoint-answers summary {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    cursor: pointer;
+    color: var(--link);
+    font-family: var(--font-sans);
+    font-size: 0.86rem;
+    font-weight: 600;
+  }
+
+  .checkpoint-answers summary:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.16em;
+  }
+
+  .checkpoint-answers ol {
+    margin: 0.75rem 0 0;
+    padding-left: 1.2rem;
+    font-size: 0.98rem;
+    line-height: 1.65;
+  }
+
+  .checkpoint-answers li + li {
+    margin-top: 0.45rem;
+  }
+
+  .checkpoint-answers li::marker {
+    color: var(--ink-faint);
+  }
+
+  .checkpoint-answers :global(p) {
+    margin: 0 0 0.5rem;
+  }
+
+  .checkpoint-answers :global(p:last-child) {
+    margin-bottom: 0;
+  }
+
+  .link-row.stage-nav {
+    align-items: center;
+    margin-top: 1.5rem;
+    margin-bottom: 0;
+  }
+
+  .button-link.stage-next {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .button-link.stage-next:hover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--ink);
+  }
+</style>

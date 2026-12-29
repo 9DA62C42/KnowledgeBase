@@ -1,0 +1,63 @@
+---
+// SPDX-License-Identifier: MIT
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import CourseDirectory from '../../components/CourseDirectory.astro';
+import DirectoryPersistence from '../../components/DirectoryPersistence.astro';
+import { withBase } from '../../lib/site';
+---
+
+<BaseLayout
+  label="Courses"
+  description="Courses grouped by subject, each with its Study Map and complete notes index."
+>
+  <div class="page-head">
+    <p class="course-eyebrow">
+      <a href={withBase('/')}>← Overview</a>
+    </p>
+    <h1>Courses</h1>
+    <p class="lede">Courses grouped by subject, with each course's Study Map and notes.</p>
+  </div>
+
+  <CourseDirectory collapsible={true} defaultOpen={true} headingLevel={2} />
+
+  <nav class="text-links" aria-label="More ways to browse">
+    <a href={withBase('/subjects/')}>Subjects →</a>
+    <a href={withBase('/notes/graph/')}>All notes graph</a>
+  </nav>
+
+  <DirectoryPersistence />
+</BaseLayout>
+
+<style>
+  .course-eyebrow a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+  }
+
+  .text-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2rem 1.1rem;
+    margin-top: 1rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--line);
+    font-family: var(--font-sans);
+    font-size: 0.86rem;
+  }
+
+  .text-links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    color: var(--link);
+    font-weight: 500;
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--link) 45%, transparent);
+    text-underline-offset: 0.16em;
+  }
+
+  .text-links a:hover {
+    text-decoration-color: currentColor;
+  }
+</style>

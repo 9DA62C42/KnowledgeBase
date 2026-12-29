@@ -1,0 +1,265 @@
+---
+// SPDX-License-Identifier: MIT
+import type { NoteBlock } from '../../data/algebra-1e-notes/types.ts';
+import { renderNoteInline, renderNoteText } from '../../lib/notes-render';
+import { toPlainText } from '../../lib/notes-search';
+
+interface Props {
+  block: NoteBlock;
+  slug: string;
+}
+
+const { block, slug } = Astro.props;
+const plain = (value: string) => toPlainText(value);
+---
+
+{
+  block.kind === 'paragraph' && (
+    <div class="note-prose">
+      <Fragment set:html={renderNoteText(block.text, slug)} />
+    </div>
+  )
+}
+
+{
+  block.kind === 'definition' && (
+    <aside class="note-block note-block--definition" aria-label={`Definition: ${plain(block.title)}`}>
+      <p class="note-block-kicker">Definition</p>
+      <h3 class="note-block-title">
+        <Fragment set:html={renderNoteInline(block.title, slug)} />
+      </h3>
+      <div class="note-prose">
+        {block.body.map((paragraph) => (
+          <Fragment set:html={renderNoteText(paragraph, slug)} />
+        ))}
+      </div>
+    </aside>
+  )
+}
+
+{
+  block.kind === 'theorem' && (
+    <aside class="note-block note-block--theorem" aria-label={`Theorem: ${plain(block.title)}`}>
+      <p class="note-block-kicker">Theorem</p>
+      <h3 class="note-block-title">
+        <Fragment set:html={renderNoteInline(block.title, slug)} />
+      </h3>
+      <div class="note-prose">
+        {block.body.map((paragraph) => (
+          <Fragment set:html={renderNoteText(paragraph, slug)} />
+        ))}
+      </div>
+      {block.proof && block.proof.length > 0 && (
+        <div class="note-proof">
+          <p class="note-proof-kicker">Proof</p>
+          <div class="note-prose">
+            {block.proof.map((paragraph) => (
+              <Fragment set:html={renderNoteText(paragraph, slug)} />
+            ))}
+          </div>
+        </div>
+      )}
+    </aside>
+  )
+}
+
+{
+  block.kind === 'example' && (
+    <aside class="note-block note-block--example" aria-label={`Worked example: ${plain(block.title)}`}>
+      <p class="note-block-kicker">Worked example</p>
+      <h3 class="note-block-title">
+        <Fragment set:html={renderNoteInline(block.title, slug)} />
+      </h3>
+      <div class="note-prose">
+        {block.body.map((paragraph) => (
+          <Fragment set:html={renderNoteText(paragraph, slug)} />
+        ))}
+      </div>
+      {block.solution && block.solution.length > 0 && (
+        <div class="note-solution">
+          <p class="note-solution-kicker">Solution</p>
+          <div class="note-prose">
+            {block.solution.map((paragraph) => (
+              <Fragment set:html={renderNoteText(paragraph, slug)} />
+            ))}
+          </div>
+        </div>
+      )}
+    </aside>
+  )
+}
+
+{
+  block.kind === 'remark' && (
+    <aside class="note-block note-block--remark" aria-label={block.title ? `Remark: ${plain(block.title)}` : 'Remark'}>
+      <p class="note-block-kicker">Remark</p>
+      {block.title && (
+        <h3 class="note-block-title">
+          <Fragment set:html={renderNoteInline(block.title, slug)} />
+        </h3>
+      )}
+      <div class="note-prose">
+        {block.body.map((paragraph) => (
+          <Fragment set:html={renderNoteText(paragraph, slug)} />
+        ))}
+      </div>
+    </aside>
+  )
+}
+
+{
+  block.kind === 'list' && (
+    <div class="note-prose note-prose--list">
+      {block.ordered ? (
+        <ol class="note-list">
+          {block.items.map((item) => (
+            <li>
+              <Fragment set:html={renderNoteInline(item, slug)} />
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <ul class="note-list">
+          {block.items.map((item) => (
+            <li>
+              <Fragment set:html={renderNoteInline(item, slug)} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+<style>
+  .note-prose {
+    font-family: var(--font-serif);
+  }
+
+  .note-prose :global(p) {
+    max-width: var(--reading);
+    margin: 0 0 0.9rem;
+  }
+
+  .note-prose :global(> :last-child) {
+    margin-bottom: 0;
+  }
+
+  .note-prose :global(.math-display:last-child) {
+    margin-bottom: 0.25rem;
+  }
+
+  .note-prose :global(a.wikilink) {
+    color: var(--link);
+    text-decoration-style: dotted;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.16em;
+  }
+
+  .note-prose :global(a.wikilink:hover),
+  .note-prose :global(a.wikilink:focus-visible) {
+    text-decoration-style: solid;
+  }
+
+  .note-prose :global(.wikilink:not(a)) {
+    color: var(--ink-soft);
+    border-bottom: 1px dashed var(--line-strong);
+  }
+
+  .note-block {
+    max-width: var(--reading);
+    margin: 1.2rem 0 1.45rem;
+    padding: 0.75rem 1rem 0.8rem 1.05rem;
+    border: 0;
+    border-left: 3px solid var(--line-strong);
+    border-radius: 0 6px 6px 0;
+    background: transparent;
+  }
+
+  .note-block--definition {
+    border-left-color: var(--subject, var(--link));
+    background: color-mix(in srgb, var(--subject, var(--link)) 6%, transparent);
+  }
+
+  .note-block--theorem {
+    border-left-color: var(--accent);
+    background: var(--surface-muted);
+  }
+
+  .note-block--example {
+    border-left-color: var(--line-strong);
+    background: var(--surface);
+  }
+
+  .note-block--remark {
+    border-left: 2px dashed var(--line-strong);
+    padding-left: 0.9rem;
+    border-radius: 0;
+  }
+
+  .note-block-kicker,
+  .note-proof-kicker,
+  .note-solution-kicker {
+    margin: 0 0 0.22rem;
+    font-family: var(--font-sans);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    line-height: 1.4;
+    text-transform: uppercase;
+  }
+
+  .note-block--definition .note-block-kicker {
+    color: var(--subject, var(--link));
+  }
+
+  .note-block--theorem .note-block-kicker {
+    color: var(--accent);
+  }
+
+  .note-block--example .note-block-kicker,
+  .note-block--remark .note-block-kicker {
+    color: var(--ink-soft);
+  }
+
+  .note-block-title {
+    margin: 0 0 0.55rem;
+    font-size: 1.07rem;
+    line-height: 1.35;
+  }
+
+  .note-proof,
+  .note-solution {
+    margin-top: 0.85rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .note-proof-kicker,
+  .note-solution-kicker {
+    color: var(--ink-soft);
+  }
+
+  .note-proof .note-prose,
+  .note-solution .note-prose {
+    font-size: 0.99rem;
+  }
+
+  .note-prose--list {
+    max-width: var(--reading);
+  }
+
+  .note-list {
+    margin: 0.2rem 0 0.9rem;
+    padding-left: 1.35rem;
+  }
+
+  .note-list li {
+    margin-bottom: 0.4rem;
+    padding-left: 0.15rem;
+  }
+
+  .note-list li::marker {
+    color: var(--accent);
+  }
+</style>

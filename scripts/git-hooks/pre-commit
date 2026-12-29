@@ -1,0 +1,33 @@
+#!/bin/sh
+# Refresh project-attributed AI token usage before committing.
+# This hook is non-blocking: failures keep existing token data and allow the commit.
+
+set -u
+
+repo_root=$(git rev-parse --show-toplevel 2>/dev/null) || {
+  echo "token-usage: not inside a Git worktree; skipped update (existing token data kept)." >&2
+  exit 0
+}
+
+cd "$repo_root" || {
+  echo "token-usage: could not enter repository root; skipped update (existing token data kept)." >&2
+  exit 0
+}
+
+node_bin=$(command -v node 2>/dev/null || true)
+if [ -z "$node_bin" ]; then
+  echo "token-usage: node not found on PATH; skipped update (existing token data kept)." >&2
+  exit 0
+fi
+
+if "$node_bin" scripts/token-usage/update.mjs --quiet; then
+  if [ -f src/data/ai-token-usage.json ]; then
+    if ! git add src/data/ai-token-usage.json; then
+      echo "token-usage: could not stage updated token data; existing token data kept." >&2
+    fi
+  fi
+else
+  echo "token-usage: update failed; existing token data was kept." >&2
+fi
+
+exit 0

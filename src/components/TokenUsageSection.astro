@@ -1,0 +1,262 @@
+---
+import type { InfoLang } from '../lib/info';
+import type { TokenUsageSummary } from '../lib/token-usage';
+import {
+  formatTokenCount,
+  formatUtcDateTime,
+  formatUtcTimestamp,
+} from '../lib/token-usage';
+
+interface Props {
+  summary: TokenUsageSummary;
+  lang: InfoLang;
+}
+
+const { summary, lang } = Astro.props;
+const isZh = lang === 'zh-Hans';
+const locale = isZh ? 'zh-Hans' : 'en-US';
+const recorded = summary.state === 'recorded' ? summary : null;
+const totalInputTokens = summary.sources.reduce((sum, source) => sum + source.inputTokens, 0);
+const totalOutputTokens = summary.sources.reduce((sum, source) => sum + source.outputTokens, 0);
+const updatedLabel = isZh
+  ? `更新于 ${formatUtcDateTime(summary.generatedAt, locale)}`
+  : `Updated ${formatUtcDateTime(summary.generatedAt, locale)}`;
+const sourceCount = formatTokenCount(summary.sources.length, locale);
+const sessionCount = formatTokenCount(summary.totalSessions, locale);
+const coverageLabel = isZh
+  ? `${sourceCount} 个来源 · ${sessionCount} 个会话`
+  : `${sourceCount} ${summary.sources.length === 1 ? 'source' : 'sources'} · ${sessionCount} ${
+      summary.totalSessions === 1 ? 'session' : 'sessions'
+    }`;
+
+const t = isZh
+  ? {
+      panelLabel: 'Token 用量',
+      emptyMeta: '暂无快照',
+      recordedTitle: '归属于本项目的用量',
+      recordedText:
+        '总量来自本地归属于本项目的 OpenCode 与 Codex 记录，从固定起始时间起统计。',
+      emptyTitle: '尚未记录快照',
+      emptyText:
+        '在收集到固定起始时间起归属于本项目的本地 OpenCode 或 Codex 记录之前，汇总保持为空。',
+      countingStart: '统计起始时间',
+      lastUpdated: '最后更新',
+      coverage: '覆盖概况',
+      notRecorded: '未记录',
+      noSources: '暂无来源',
+      tableCaption: '当前汇总按本地来源列出的归属于本项目 AI Token 用量',
+      source: '来源',
+      sessions: '会话',
+      inputTokens: '输入 Token',
+      outputTokens: '输出 Token',
+      totalTokens: '总 Token',
+      total: '总计',
+      tableNote:
+        '输入 Token 包含缓存输入，输出 Token 包含已报告的推理 Token。缓存输入与推理均为对应总量的子集，各只计入一次，因此总 Token 等于输入 Token 加输出 Token。',
+      coverageNote:
+        '覆盖在统计起始时间及之后启动、归属于本仓库的本地 OpenCode 与 Codex 会话。本仓库之外的会话、没有本地项目记录的其他 Agent 或工具，以及云端用量不包含在内。',
+      howRecorded: '用量如何汇总',
+    }
+  : {
+      panelLabel: 'Token usage',
+      emptyMeta: 'No snapshot yet',
+      recordedTitle: 'Project-attributed usage',
+      recordedText:
+        'Totals come from local OpenCode and Codex records attributed to this project, counted from the fixed start time.',
+      emptyTitle: 'No snapshot recorded yet',
+      emptyText:
+        'The aggregate is empty until local OpenCode or Codex records attributed to this project are collected from the fixed counting start.',
+      countingStart: 'Counting start',
+      lastUpdated: 'Last updated',
+      coverage: 'Coverage',
+      notRecorded: 'Not recorded',
+      noSources: 'No sources yet',
+      tableCaption: 'Project-attributed AI token usage by local source for the current aggregate',
+      source: 'Source',
+      sessions: 'Sessions',
+      inputTokens: 'Input tokens',
+      outputTokens: 'Output tokens',
+      totalTokens: 'Total tokens',
+      total: 'Total',
+      tableNote:
+        'Input tokens include cached input, and output tokens include reasoning where reported. Cached input and reasoning are subsets of those subtotals and are counted once, so total tokens equal input tokens plus output tokens.',
+      coverageNote:
+        'Covers local OpenCode and Codex sessions attributed to this repository that started on or after the counting start. Sessions outside this repository, other agents or tools without local project records, and cloud-side usage are not included.',
+      howRecorded: 'How usage is aggregated',
+    };
+---
+
+<section
+  id="ai-token-usage"
+  class="token-section"
+  data-snapshot-state={summary.state}
+  data-token-lang={lang}
+>
+  <div class="panel snapshot-panel">
+    <div class="panel-bar">
+      <span class="panel-label">{t.panelLabel}</span>
+      <span class="panel-meta">{recorded ? updatedLabel : t.emptyMeta}</span>
+    </div>
+    <div class="panel-body">
+      {
+        recorded ? (
+          <>
+            <h2 class="snapshot-title">{t.recordedTitle}</h2>
+            <p>{t.recordedText}</p>
+          </>
+        ) : (
+          <>
+            <h2 class="snapshot-title">{t.emptyTitle}</h2>
+            <p>{t.emptyText}</p>
+          </>
+        )
+      }
+
+      <dl class="meta-grid">
+        <div>
+          <dt>{t.countingStart}</dt>
+          <dd>
+            {summary.countingStartLocal}
+            <br />
+            <code>{summary.countingStart}</code>
+          </dd>
+        </div>
+        <div>
+          <dt>{t.lastUpdated}</dt>
+          <dd>
+            {
+              recorded ? (
+                formatUtcTimestamp(summary.generatedAt, locale)
+              ) : (
+                <span class="unset">{t.notRecorded}</span>
+              )
+            }
+          </dd>
+        </div>
+        <div>
+          <dt>{t.coverage}</dt>
+          <dd>{recorded ? coverageLabel : <span class="unset">{t.noSources}</span>}</dd>
+        </div>
+      </dl>
+
+      {
+        recorded && (
+          <>
+            <div class="table-wrap" role="region" aria-label={t.tableCaption} tabindex="0">
+              <table class="data-table">
+                <caption class="visually-hidden">{t.tableCaption}</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">{t.source}</th>
+                    <th scope="col" class="num">
+                      {t.sessions}
+                    </th>
+                    <th scope="col" class="num">
+                      {t.inputTokens}
+                    </th>
+                    <th scope="col" class="num">
+                      {t.outputTokens}
+                    </th>
+                    <th scope="col" class="num">
+                      {t.totalTokens}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {recorded.sources.map((source) => (
+                    <tr>
+                      <th scope="row">{source.label}</th>
+                      <td class="num">{formatTokenCount(source.sessions, locale)}</td>
+                      <td class="num">{formatTokenCount(source.inputTokens, locale)}</td>
+                      <td class="num">{formatTokenCount(source.outputTokens, locale)}</td>
+                      <td class="num">{formatTokenCount(source.totalTokens, locale)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <th scope="row">{t.total}</th>
+                    <td class="num">{formatTokenCount(recorded.totalSessions, locale)}</td>
+                    <td class="num">{formatTokenCount(totalInputTokens, locale)}</td>
+                    <td class="num">{formatTokenCount(totalOutputTokens, locale)}</td>
+                    <td class="num">{formatTokenCount(recorded.totalTokens, locale)}</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+            <p class="note">{t.tableNote}</p>
+          </>
+        )
+      }
+    </div>
+  </div>
+
+  <p class="note">{t.coverageNote}</p>
+
+  <h2 id="how-recorded" class="token-subheading">{t.howRecorded}</h2>
+  <ol class="steps">
+    {
+      isZh ? (
+        <>
+          <li>
+            <strong>固定起点。</strong>{' '}
+            从 {summary.countingStartLocal}（{summary.countingStart}）起统计，更早的会话不计入。
+          </li>
+          <li>
+            <strong>匹配本地记录。</strong>{' '}
+            将本地 OpenCode <code>session_v2</code> 总量与 Codex 会话累计{' '}
+            <code>token_usage</code>{' '}
+            记录匹配到本仓库；归属于本项目的会话按来源和会话去重，跳过 fork 或继承产生的重复记录。
+          </li>
+          <li>
+            <strong>统一 Token 口径。</strong>{' '}
+            输入 Token 包含缓存输入，输出 Token 包含推理 Token；二者各自只计入一次，总 Token
+            等于输入 Token 加输出 Token。汇总文件只保存计数：不含会话内容、会话 ID 或个人路径。
+          </li>
+          <li>
+            <strong>自动更新。</strong>{' '}
+            每次更新后运行 <code>npm run tokens:update</code>；<code>npm run hooks:install</code>{' '}
+            会安装本地 Git pre-commit 钩子，在提交时自动刷新汇总。某个来源无法读取时，上一份有效汇总保持不变。
+          </li>
+        </>
+      ) : (
+        <>
+          <li>
+            <strong>Fixed start.</strong>{' '}
+            Count from {summary.countingStartLocal} ({summary.countingStart}); earlier sessions are
+            excluded.
+          </li>
+          <li>
+            <strong>Match local records.</strong>{' '}
+            Match local OpenCode <code>session_v2</code> totals and Codex session cumulative{' '}
+            <code>token_usage</code> records to this repository; project-attributed sessions are
+            deduplicated per source and session, and forked or inherited duplicates are skipped.
+          </li>
+          <li>
+            <strong>Normalize totals.</strong>{' '}
+            Input tokens include cached input, and output tokens include reasoning; each is counted
+            once in its subtotal, and total tokens equal input plus output. The aggregate file
+            stores counts only: no session content, IDs, or paths.
+          </li>
+          <li>
+            <strong>Keep it current.</strong>{' '}
+            Run <code>npm run tokens:update</code> after every update;{' '}
+            <code>npm run hooks:install</code> installs a local Git pre-commit hook that refreshes
+            the aggregate on commit. If a source cannot be read, the previous valid aggregate stays
+            in place.
+          </li>
+        </>
+      )
+    }
+  </ol>
+</section>
+
+<style>
+  .panel-body > .note {
+    margin-top: 0.85rem;
+  }
+
+  .token-section > .note {
+    margin-top: 1rem;
+  }
+</style>

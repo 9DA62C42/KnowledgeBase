@@ -1,0 +1,286 @@
+---
+// SPDX-License-Identifier: MIT
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import QuartzGraph from '../../components/graph/QuartzGraph.astro';
+import { courseDirectory } from '../../data/catalog';
+import { publishedNotes } from '../../data/published-notes.ts';
+import type { Note } from '../../data/algebra-1e-notes/types.ts';
+import { NOTES_ROUTE, getConnections, noteHref } from '../../lib/notes';
+import { buildQuartzNoteGraph } from '../../lib/notes-graph';
+import { toPlainText } from '../../lib/notes-search';
+import { withBase } from '../../lib/site';
+
+const quartzGraph = buildQuartzNoteGraph(publishedNotes);
+const noteCount = publishedNotes.length;
+const sortedNotes = [...publishedNotes].sort(
+  (a, b) => a.order - b.order || a.slug.localeCompare(b.slug),
+);
+// Compatibility for old course-map anchors on this route: the course map now
+// lives on the course page; redirect legacy #graph and #graph-node-* hashes to
+// the first catalog course's course map.
+const legacyCourseGraphBase =
+  courseDirectory.find((view) => view.course.graphHref)?.course.graphHref?.split('#')[0] ?? null;
+const legacyCourseMapHref = legacyCourseGraphBase ? withBase(legacyCourseGraphBase) : undefined;
+---
+
+<BaseLayout
+  label="All notes graph"
+  description={`Graph of all ${noteCount} published notes and the links between them, with an accessible text directory.`}
+  documentTitle="All notes graph · KnowledgeBase"
+>
+  <div class="page-head math-scope">
+    <p class="graph-kicker">Notes · All notes graph</p>
+    <h1>All notes graph</h1>
+    <p class="lede">
+      All {noteCount} published notes and the links between them: prerequisites, See Also links, and
+      inline wikilinks.
+    </p>
+    <nav class="text-links" aria-label="Graph shortcuts">
+      <a href="#obsidian-graph">Notes graph</a>
+      <a href="#directory">Text directory</a>
+      <a href={withBase(NOTES_ROUTE)}>Notes search</a>
+    </nav>
+  </div>
+
+  <section
+    id="obsidian-graph"
+    class="math-scope notes-graph-section"
+    aria-labelledby="obsidian-graph-heading"
+    data-notes-graph
+    data-legacy-course-map={legacyCourseMapHref}
+  >
+    <div class="section-heading-row">
+      <h2 id="obsidian-graph-heading">Notes graph</h2>
+      <p class="graph-count">
+        {quartzGraph.nodes.length} notes · {quartzGraph.edges.length} links
+      </p>
+    </div>
+    <p class="graph-focus" data-graph-focus hidden></p>
+    <figure class="graph-figure quartz-figure">
+      <QuartzGraph
+        variant="full"
+        label="All notes graph"
+        fallbackHtml={`<p class="quartz-graph-fallback">Interactive graph needs JavaScript. <a href="#directory">Open the text directory</a>.</p>`}
+      />
+      <figcaption class="graph-credit">
+        Quartz graph · @quartz-community/graph (MIT) · d3 · PixiJS ·{' '}
+        <a href={withBase('/info/license/#license-third-party')}>Licenses</a>
+      </figcaption>
+    </figure>
+    <nav class="text-links" aria-label="Notes graph links">
+      <a href="#directory">Text directory ↓</a>
+    </nav>
+  </section>
+
+  <section id="directory" class="math-scope" aria-labelledby="directory-heading">
+    <h2 id="directory-heading">Text directory</h2>
+    <p class="directory-intro">
+      All {noteCount} published notes, with their prerequisites, See Also links, and reverse links.
+    </p>
+    <ol class="directory-list">
+      {
+        sortedNotes.map((note) => {
+          const connections = getConnections(note.slug);
+          const mention = (items: Note[]) =>
+            items.map((item, index) => (
+              <>
+                {index > 0 && <span aria-hidden="true">, </span>}
+                <a href={withBase(noteHref(item.slug))}>{item.title}</a>
+              </>
+            ));
+          return (
+            <li id={`dir-note-${note.slug}`} data-directory-note={note.slug}>
+              <a class="directory-note-title" href={withBase(noteHref(note.slug))}>
+                {note.title}
+              </a>
+              <span class="directory-note">{toPlainText(note.summary)}</span>
+              <span class="directory-relations">
+                <span class="relation-label">Prerequisites:</span>{' '}
+                {connections.prerequisites.length > 0
+                  ? mention(connections.prerequisites)
+                  : 'none'}
+                {' · '}
+                <span class="relation-label">See also:</span>{' '}
+                {connections.seeAlso.length > 0 ? mention(connections.seeAlso) : 'none'}
+                {connections.unlocks.length > 0 && (
+                  <>
+                    {' · '}
+                    <span class="relation-label">Used later in:</span>{' '}
+                    {mention(connections.unlocks)}
+                  </>
+                )}
+              </span>
+            </li>
+          );
+        })
+      }
+    </ol>
+
+    <nav class="text-links" aria-label="More notes links">
+      <a href={withBase(NOTES_ROUTE)}>Notes search</a>
+      <a href={withBase(`${NOTES_ROUTE}#sources-and-license`)}>Sources and license</a>
+    </nav>
+  </section>
+</BaseLayout>
+
+<script>
+  // Keep old /notes/graph/#graph and /notes/graph/#graph-node-* links working by
+  // sending them to the course map graph on the course page.
+  const legacyHost = document.querySelector<HTMLElement>('[data-legacy-course-map]');
+  const legacyBase = legacyHost?.dataset.legacyCourseMap ?? '';
+  if (legacyBase) {
+    const hash = window.location.hash;
+    if (hash === '#graph') {
+      window.location.replace(`${legacyBase}#course-map`);
+    } else if (/^#graph-node-(?:note-.+|stage-\d+|course)$/.test(hash)) {
+      window.location.replace(`${legacyBase}${hash}`);
+    }
+  }
+</script>
+
+<script>
+  const focusSlug = new URLSearchParams(window.location.search).get('focus');
+  if (focusSlug) {
+    const source = document.getElementById(`dir-note-${focusSlug}`);
+    const anchor = source?.querySelector<HTMLAnchorElement>('a.directory-note-title');
+    const target = document.querySelector<HTMLElement>('[data-graph-focus]');
+    if (anchor && target) {
+      const link = document.createElement('a');
+      link.href = anchor.href;
+      link.textContent = anchor.textContent?.trim() || focusSlug;
+      target.replaceChildren('Focused note: ', link);
+      target.hidden = false;
+    }
+  }
+</script>
+
+<style>
+  .math-scope {
+    --subject: #3b5f8c;
+    --subject-line: color-mix(in srgb, #3b5f8c 32%, var(--line));
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .math-scope {
+      --subject: #80a1c9;
+      --subject-line: color-mix(in srgb, #4773a9 48%, var(--line));
+    }
+  }
+
+  .graph-kicker {
+    margin: 0 0 0.45rem;
+    color: var(--subject);
+    font-family: var(--font-sans);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .text-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.15rem 1.35rem;
+    margin: 0.85rem 0 0;
+    font-family: var(--font-sans);
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+
+  .text-links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+  }
+
+  .section-heading-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+  }
+
+  .section-heading-row h2 {
+    margin-bottom: 0.35rem;
+  }
+
+  .graph-count {
+    margin: 0 0 0.75rem;
+    color: var(--ink-soft);
+    font-family: var(--font-sans);
+    font-size: 0.86rem;
+  }
+
+  .graph-figure {
+    margin: 0.6rem 0 0.9rem;
+  }
+
+  .quartz-figure {
+    margin-top: 0.35rem;
+  }
+
+  .graph-credit {
+    margin: 0.5rem 0 0;
+    color: var(--ink-soft);
+    font-family: var(--font-sans);
+    font-size: 0.76rem;
+    line-height: 1.5;
+  }
+
+  .graph-focus {
+    margin: 0 0 0.6rem;
+    font-family: var(--font-sans);
+    font-size: 0.86rem;
+  }
+
+  .graph-focus[hidden] {
+    display: none;
+  }
+
+  .directory-intro {
+    margin: 0.35rem 0 0.75rem;
+    color: var(--ink-soft);
+    font-family: var(--font-sans);
+    font-size: 0.9rem;
+  }
+
+  .directory-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    max-width: none;
+    border-top: 1px solid var(--line);
+  }
+
+  .directory-list > li {
+    padding: 0.75rem 0 0.8rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .directory-note-title {
+    font-family: var(--font-serif);
+    font-size: 1.03rem;
+    font-weight: 600;
+  }
+
+  .directory-note {
+    display: block;
+    margin-top: 0.15rem;
+    color: var(--ink-soft);
+  }
+
+  .directory-relations {
+    display: block;
+    margin-top: 0.25rem;
+    color: var(--ink-soft);
+    font-family: var(--font-sans);
+    font-size: 0.82rem;
+    line-height: 1.55;
+  }
+
+  .relation-label {
+    font-weight: 600;
+  }
+</style>

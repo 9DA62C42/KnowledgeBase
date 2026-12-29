@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 2,
+  "scope": "project-attributed",
+  "unit": "tokens",
+  "countingStart": "2026-12-25T02:52:00Z",
+  "countingStartLocal": "2026-12-25 10:52 UTC+08",
+  "generatedAt": "2026-12-29T04:32:09Z",
+  "methodologyVersion": 1,
+  "sources": [
+    {
+      "id": "opencode",
+      "label": "OpenCode",
+      "sessions": 89,
+      "inputTokens": 1386371650,
+      "cachedInputTokens": 1364814208,
+      "outputTokens": 8999692,
+      "reasoningTokens": 5104043,
+      "totalTokens": 1395371342
+    },
+    {
+      "id": "codex",
+      "label": "Codex",
+      "sessions": 1,
+      "inputTokens": 71174402,
+      "cachedInputTokens": 69564558,
+      "outputTokens": 152758,
+      "reasoningTokens": 45647,
+      "totalTokens": 71327160
+    }
+  ],
+  "totalSessions": 90,
+  "totalTokens": 1466698502
+}

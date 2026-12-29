@@ -1,0 +1,249 @@
+---
+// SPDX-License-Identifier: MIT
+import { courseDirectory } from '../data/catalog';
+import type { CourseView, Subject } from '../data/catalog';
+import CourseEntry from './CourseEntry.astro';
+
+interface Props {
+  /** Heading level for subject names: 3 on the homepage, 2 on /courses/. */
+  headingLevel?: 2 | 3;
+  /** Render native <details>/<summary> subject disclosures. */
+  collapsible?: boolean;
+  /** Open the disclosures by default (the full /courses/ directory); home stays closed. */
+  defaultOpen?: boolean;
+}
+
+const {
+  headingLevel = 3,
+  collapsible = false,
+  defaultOpen = false,
+} = Astro.props;
+
+const groups: { subject: Subject; courses: CourseView[] }[] = [];
+for (const view of courseDirectory) {
+  let group = groups.find((item) => item.subject.id === view.subject.id);
+  if (!group) {
+    group = { subject: view.subject, courses: [] };
+    groups.push(group);
+  }
+  group.courses.push(view);
+}
+
+function subjectNoteCount(courses: CourseView[]): number {
+  return new Set(courses.flatMap((view) => view.notes.map((note) => note.slug))).size;
+}
+---
+
+{
+  collapsible ? (
+    <div class="course-directory course-directory--tree" data-course-directory data-collapsible="courses">
+      {groups.map((group) => {
+        const noteCount = subjectNoteCount(group.courses);
+        const subjectHeadingId = `courses-subject-${group.subject.id}`;
+        return (
+          <details
+            class="subject-group nn-course-subject"
+            data-subject={group.subject.id}
+            data-persist-key={`courses-${group.subject.id}`}
+            data-collapsible="course-subject"
+            data-default-open={defaultOpen ? 'true' : 'false'}
+            open={defaultOpen}
+          >
+            <summary class="nn-summary">
+              {headingLevel === 2 ? (
+                <h2 class="nn-name" id={subjectHeadingId}>
+                  {group.subject.name}
+                </h2>
+              ) : (
+                <span class="nn-name" id={subjectHeadingId}>
+                  {group.subject.name}
+                </span>
+              )}
+              <span class="nn-meta">
+                {group.courses.length} {group.courses.length === 1 ? 'course' : 'courses'} ·{' '}
+                {noteCount} {noteCount === 1 ? 'note' : 'notes'}
+              </span>
+            </summary>
+            <div class="nn-body">
+              <ul class="course-list">
+                {group.courses.map((view) => (
+                  <li>
+                    <CourseEntry view={view} titleLevel={3} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </details>
+        );
+      })}
+    </div>
+  ) : (
+    <div class="course-directory" data-course-directory>
+      {groups.map((group) => {
+        const subjectHeadingId = `courses-subject-${group.subject.id}`;
+        const noteCount = subjectNoteCount(group.courses);
+        return (
+          <section
+            class="subject-group"
+            data-subject={group.subject.id}
+            aria-labelledby={subjectHeadingId}
+          >
+            <div class="subject-heading">
+              {headingLevel === 2 ? (
+                <h2 class="subject-name" id={subjectHeadingId}>
+                  {group.subject.name}
+                </h2>
+              ) : (
+                <h3 class="subject-name" id={subjectHeadingId}>
+                  {group.subject.name}
+                </h3>
+              )}
+              <span class="subject-count">
+                {group.courses.length} {group.courses.length === 1 ? 'course' : 'courses'} ·{' '}
+                {noteCount} {noteCount === 1 ? 'note' : 'notes'}
+              </span>
+            </div>
+
+            <ul class="course-list">
+              {group.courses.map((view) => (
+                <li>
+                  <CourseEntry view={view} titleLevel={headingLevel === 2 ? 3 : 4} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
+    </div>
+  )
+}
+
+<style>
+  .course-directory {
+    margin-top: 0;
+  }
+
+  .course-directory .subject-heading {
+    margin-bottom: 0.25rem;
+  }
+
+  .course-directory .subject-group {
+    margin-top: 0;
+  }
+
+  .course-directory .course-list {
+    gap: 0;
+  }
+
+  /* Collapsible homepage list: native <details>/<summary>, hairline rows. */
+  .course-directory--tree {
+    display: block;
+    border-top: 1px solid var(--line-strong);
+  }
+
+  .nn-course-subject {
+    margin-top: 0;
+    border-bottom: 1px solid var(--line-strong);
+  }
+
+  .nn-course-subject + .nn-course-subject {
+    margin-top: 0;
+  }
+
+  .nn-course-subject[open] {
+    background: var(--surface);
+  }
+
+  .nn-summary {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-height: 44px;
+    padding: 0.45rem 0.65rem;
+    list-style: none;
+    cursor: pointer;
+    box-sizing: border-box;
+  }
+
+  .nn-summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .nn-summary::before {
+    content: '';
+    flex: 0 0 auto;
+    width: 0;
+    height: 0;
+    border-left: 0.36em solid var(--subject-color, var(--ink-soft));
+    border-top: 0.26em solid transparent;
+    border-bottom: 0.26em solid transparent;
+    transition: transform 0.15s ease;
+  }
+
+  .nn-course-subject[open] > .nn-summary::before {
+    transform: rotate(90deg);
+  }
+
+  .nn-summary:hover {
+    background: color-mix(in srgb, var(--subject-color, var(--ink)) 8%, transparent);
+  }
+
+  .nn-summary:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+  }
+
+  .nn-name {
+    margin: 0;
+    color: var(--subject-color, var(--ink));
+    font-family: var(--font-serif);
+    font-size: 1.1rem;
+    font-weight: 600;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+
+  .nn-meta {
+    margin-left: auto;
+    color: var(--ink-soft);
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .nn-body {
+    padding: 0.1rem 0.65rem 0.85rem 1.45rem;
+  }
+
+  .nn-body .course-card {
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .nn-body .course-list {
+    margin-top: 0.15rem;
+  }
+
+  /* The subject disclosure already draws the closing hairline below its body. */
+  .nn-body :global(.course-card:last-child) {
+    border-bottom: 0;
+  }
+
+  @media (max-width: 700px) {
+    .nn-body {
+      padding: 0.1rem 0.5rem 0.8rem 0.85rem;
+    }
+
+    .nn-summary {
+      padding-inline: 0.35rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nn-summary::before {
+      transition: none;
+    }
+  }
+</style>
