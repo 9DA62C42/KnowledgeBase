@@ -21,6 +21,28 @@ const isZh = lang === 'zh-Hans';
 const entries: ChangelogEntry[] = [
   {
     date: '2026-12-29',
+    id: 'changelog-2026-12-29-github-pages',
+    title: {
+      en: 'GitHub Pages publishing',
+      'zh-Hans': 'GitHub Pages 发布',
+    },
+    summary: {
+      en: 'Added a GitHub Pages workflow that publishes validated builds from the main branch.',
+      'zh-Hans': '新增 GitHub Pages 工作流，从 main 分支发布通过验证的构建。',
+    },
+    items: {
+      en: [
+        'The workflow uses the site origin and base path from GitHub Pages for the build and its validation checks.',
+        'After deployment, the workflow checks the public homepage, favicon, and notes search index.',
+      ],
+      'zh-Hans': [
+        '工作流使用 GitHub Pages 的站点域名和基础路径进行构建与验证。',
+        '部署完成后，工作流检查公开首页、网站图标和笔记搜索索引。',
+      ],
+    },
+  },
+  {
+    date: '2026-12-29',
     id: 'changelog-2026-12-29-site-alignment',
     title: {
       en: 'Site-wide visual alignment and hierarchy',

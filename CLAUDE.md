@@ -36,7 +36,7 @@ update this guide in the same change.
   current note; never switch back to a hand-drawn force graph or a CDN. The course map graph
   stays a separate course-scoped SVG on the course page (not on `/notes/graph/` and not in the
   sidebar).
-- Local build-time **KaTeX** (`katex@0.16.11`, `src/lib/math.ts`) with local CSS/fonts; one plain
+- Local build-time **KaTeX** (`katex@0.18.2`, `src/lib/math.ts`) with local CSS/fonts; one plain
   stylesheet (`src/styles/global.css`) plus scoped styles; warm paper light/dark themes via
   `prefers-color-scheme`.
 - Small local progressive enhancements (Agent Guide copy button, `/notes/` search page, sidebar
@@ -462,13 +462,20 @@ Use **Node 24** (`.nvmrc`; `nvm use` or install Node 24) and `npm ci` from repo 
 always reads `dist/` and honors `BASE_PATH`. Don't stop/restart a running local/LAN preview or
 overwrite shared `dist/`; use an isolated scratch copy for trial builds.
 
-**CI:** `.github/workflows/ci.yml` runs only on `pull_request` with read-only
-`contents: read`, Node 24, `npm ci`, and `npm run check`; it does not deploy and never reads
-local user records. No deployment workflow exists. Before handoff run `npm run tokens:update`,
+**CI and Pages:** `.github/workflows/ci.yml` runs `npm ci` and `npm run check` on Node 24 for
+`pull_request` with `contents: read`. `.github/workflows/pages.yml` runs the same checks on
+`main` using the origin and base path from GitHub Pages, publishes the checked `dist/` through
+the `github-pages` environment, and verifies public URLs. Pages must use **GitHub Actions** as
+its publishing source. Both workflows validate committed data without accessing local user
+records. Before handoff run `npm run tokens:update`,
 relevant checks, and `npm run check` (matching `BASE_PATH` if testing a subpath); UI changes also
 check mobile/desktop, keyboard, light/dark, and Info languages. Don't commit generated/ignored
 files (`node_modules/`, `dist/`, `.astro/`, `public/vendor/quartz-graph/`, logs, env files,
 `src/data/.ai-token-usage.lock*`).
+
+`package.json` pins patched `css-what` and `domutils` with a compatible `css-select` under
+Astro's `svgo@4.1.0`. Revisit these overrides when Astro resolves to an SVGO release that
+supports the patched dependency versions directly.
 
 ## Automatic AI token accounting
 
