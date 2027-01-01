@@ -77,7 +77,25 @@ const legacyCourseMapHref = legacyCourseGraphBase ? withBase(legacyCourseGraphBa
     <p class="directory-intro">
       All {noteCount} published notes, with their prerequisites, See Also links, and reverse links.
     </p>
-    <ol class="directory-list">
+    <div class="directory-filter" data-directory-filter hidden>
+      <label class="visually-hidden" for="directory-filter-input">Filter notes directory</label>
+      <input
+        id="directory-filter-input"
+        class="directory-filter-input"
+        type="search"
+        placeholder="Filter directory by title, summary, or link"
+        autocomplete="off"
+        spellcheck="false"
+        data-directory-filter-input
+      />
+      <button type="button" class="directory-filter-clear" data-directory-filter-clear hidden>
+        Clear
+      </button>
+      <span class="directory-filter-status" role="status" aria-live="polite" data-directory-filter-status>
+        {noteCount} notes
+      </span>
+    </div>
+    <ol class="directory-list" data-directory-list>
       {
         sortedNotes.map((note) => {
           const connections = getConnections(note.slug);
@@ -115,6 +133,7 @@ const legacyCourseMapHref = legacyCourseGraphBase ? withBase(legacyCourseGraphBa
         })
       }
     </ol>
+    <p class="directory-empty" data-directory-empty hidden>No directory entries match your filter.</p>
 
     <nav class="text-links" aria-label="More notes links">
       <a href={withBase(NOTES_ROUTE)}>Notes search</a>
@@ -140,17 +159,63 @@ const legacyCourseMapHref = legacyCourseGraphBase ? withBase(legacyCourseGraphBa
 
 <script>
   const focusSlug = new URLSearchParams(window.location.search).get('focus');
-  if (focusSlug) {
+  if (focusSlug && /^[a-z0-9-]+$/.test(focusSlug)) {
     const source = document.getElementById(`dir-note-${focusSlug}`);
     const anchor = source?.querySelector<HTMLAnchorElement>('a.directory-note-title');
     const target = document.querySelector<HTMLElement>('[data-graph-focus]');
-    if (anchor && target) {
+    if (source && anchor && target) {
+      source.classList.add('is-focused');
       const link = document.createElement('a');
       link.href = anchor.href;
       link.textContent = anchor.textContent?.trim() || focusSlug;
-      target.replaceChildren('Focused note: ', link);
+      const relationsLink = document.createElement('a');
+      relationsLink.href = `#dir-note-${focusSlug}`;
+      relationsLink.textContent = 'View relations ↓';
+      const clearLink = document.createElement('a');
+      clearLink.href = `${window.location.pathname}#obsidian-graph`;
+      clearLink.textContent = 'Clear focus';
+      target.replaceChildren('Focused note: ', link, ' · ', relationsLink, ' · ', clearLink);
       target.hidden = false;
     }
+  }
+
+  const filterWrap = document.querySelector<HTMLElement>('[data-directory-filter]');
+  const filterInput = document.querySelector<HTMLInputElement>('[data-directory-filter-input]');
+  const filterClear = document.querySelector<HTMLButtonElement>('[data-directory-filter-clear]');
+  const filterStatus = document.querySelector<HTMLElement>('[data-directory-filter-status]');
+  const directoryList = document.querySelector<HTMLElement>('[data-directory-list]');
+  const directoryEmpty = document.querySelector<HTMLElement>('[data-directory-empty]');
+
+  if (filterWrap && filterInput && directoryList) {
+    filterWrap.hidden = false;
+    const rows = Array.from(directoryList.querySelectorAll<HTMLLIElement>('li[data-directory-note]'));
+    const total = rows.length;
+    const applyFilter = () => {
+      const raw = filterInput.value.trim();
+      const query = raw.toLowerCase().replace(/\s+/g, ' ');
+      const tokens = query ? query.split(' ').filter(Boolean) : [];
+      if (filterClear) filterClear.hidden = !raw;
+      let shown = 0;
+      for (const row of rows) {
+        const text = (row.textContent ?? '').toLowerCase();
+        const visible = tokens.length === 0 || tokens.every((token) => text.includes(token));
+        row.hidden = !visible;
+        if (visible) shown += 1;
+      }
+      if (filterStatus) {
+        filterStatus.textContent =
+          tokens.length === 0
+            ? `${total} notes`
+            : `${shown} of ${total} ${total === 1 ? 'note' : 'notes'}`;
+      }
+      if (directoryEmpty) directoryEmpty.hidden = shown > 0;
+    };
+    filterInput.addEventListener('input', applyFilter);
+    filterClear?.addEventListener('click', () => {
+      filterInput.value = '';
+      applyFilter();
+      filterInput.focus();
+    });
   }
 </script>
 
@@ -246,6 +311,61 @@ const legacyCourseMapHref = legacyCourseGraphBase ? withBase(legacyCourseGraphBa
     font-size: 0.9rem;
   }
 
+  .directory-filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem 0.75rem;
+    margin: 0 0 0.85rem;
+    font-family: var(--font-sans);
+  }
+
+  .directory-filter[hidden] {
+    display: none;
+  }
+
+  .directory-filter-input {
+    flex: 1 1 220px;
+    min-width: 0;
+    min-height: 40px;
+    padding: 0.35rem 0.65rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 0.88rem;
+  }
+
+  .directory-filter-clear {
+    min-height: 40px;
+    padding: 0.25rem 0.7rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--ink-soft);
+    font-family: var(--font-sans);
+    font-size: 0.82rem;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .directory-filter-clear[hidden] {
+    display: none;
+  }
+
+  .directory-filter-clear:hover {
+    color: var(--ink);
+    background: var(--surface-muted);
+  }
+
+  .directory-filter-status {
+    color: var(--ink-soft);
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    white-space: nowrap;
+  }
+
   .directory-list {
     margin: 0;
     padding: 0;
@@ -257,6 +377,27 @@ const legacyCourseMapHref = legacyCourseGraphBase ? withBase(legacyCourseGraphBa
   .directory-list > li {
     padding: 0.75rem 0 0.8rem;
     border-bottom: 1px solid var(--line);
+  }
+
+  .directory-list > li[hidden] {
+    display: none;
+  }
+
+  .directory-list > li.is-focused {
+    border-left: 2px solid var(--accent);
+    padding-left: 0.65rem;
+    background: color-mix(in srgb, var(--accent-soft) 55%, transparent);
+  }
+
+  .directory-empty {
+    margin: 0.75rem 0 0;
+    color: var(--ink-soft);
+    font-family: var(--font-sans);
+    font-size: 0.9rem;
+  }
+
+  .directory-empty[hidden] {
+    display: none;
   }
 
   .directory-note-title {

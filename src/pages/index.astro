@@ -24,7 +24,7 @@ import { withBase } from '../lib/site';
         <h2 id="subjects-title">Subjects</h2>
         <a class="section-link" href={withBase('/subjects/')}>All subjects →</a>
       </div>
-      <SubjectDirectory collapsible={true} showSummaries={false} />
+      <SubjectDirectory collapsible={true} defaultOpen={true} showSummaries={false} />
     </section>
 
     <section id="courses" aria-labelledby="courses-title">
@@ -32,7 +32,7 @@ import { withBase } from '../lib/site';
         <h2 id="courses-title">Courses</h2>
         <a class="section-link" href={withBase('/courses/')}>All courses →</a>
       </div>
-      <CourseDirectory collapsible={true} headingLevel={3} />
+      <CourseDirectory collapsible={true} defaultOpen={true} headingLevel={3} />
     </section>
   </div>
 

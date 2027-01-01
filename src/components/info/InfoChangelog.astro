@@ -22,6 +22,36 @@ const isZh = lang === 'zh-Hans';
 // default so the timeline reads as a compact, Git-style history.
 const entries: ChangelogEntry[] = [
   {
+    version: '0.6.0',
+    date: '2027-01-01',
+    id: 'changelog-2027-01-01-review-and-course-map',
+    title: {
+      en: 'Quick review and end-to-end course map experience',
+      'zh-Hans': '零散复习与完整课程导览体验优化',
+    },
+    summary: {
+      en: 'Made notes immediately reachable for fragmented review and turned the Study Map, course map graph, and Stage pages into a connected course review flow without changing note or lesson prose.',
+      'zh-Hans':
+        '在不改动笔记与课程正文的前提下，优化零散复习的直达跳转与完整课程复习的 Study Map、课程图和阶段页联动体验。',
+    },
+    items: {
+      en: [
+        'Home and /courses/ Subjects, Fields, and Courses disclosures now start open by default while remaining collapsible, with localStorage state scoped per pathname; course entries include a Course map graph link and right-aligned stage note counts.',
+        'The shared rail adds a Browse section (Subjects, Courses, Notes, and the single All notes graph link), a / search shortcut, improved full-query ranking, and a link to full /notes/ results. /notes/ now exposes section metadata in search-index.json with clickable matched section links, a Clear button, URL sync for ?q=, and plain summaries in the no-JS list.',
+        'Note pages add Stage breadcrumbs, a Stage sibling strip with Checkpoint links, reading shortcuts, section anchor links and back-to-top links, collapsible practice hints, lazy wikilink hover/focus previews, deduplicated section-level Referenced in backlinks, last-note checkpoint/next-stage bars, and localStorage Mark as studied toggles (kb-study-progress).',
+        'The all-notes graph (/notes/graph/) normalizes ?focus=<slug> for the Quartz canvas, adds View relations and Clear focus banner actions, highlights the focused row, and offers a progressively enhanced directory filter.',
+        'The Algebra 1/Extended Study Map adds a jump bar, total summary metrics, a client-side Course study progress bar synced with note toggles, stage scope metadata, and checkpoint links; the course map SVG adds study-order numbers and bows same-column edges into the left gutter; CourseMapGraph adds Open page / Inspect click modes, a Node Inspector panel, visible incoming prerequisites under stage filters, hover/focus/pin override, hashchange handling, and Show on map links. Stage pages add jump navigation, reading times, studied indicators, and a Stage 4 link to the course map graph.',
+      ],
+      'zh-Hans': [
+        '首页与 /courses/ 的 Subjects、Fields 与 Courses 折叠区块改为默认展开且仍可折叠，并按路径隔离 localStorage 折叠状态；课程条目新增 Course map graph 链接与右对齐的阶段笔记数。',
+        '共享侧栏新增 Browse 区块（Subjects、Courses、Notes 以及唯一的 All notes graph 链接）、/ 搜索快捷键、整词查询排序优化与完整搜索结果入口；/notes/ 的 search-index.json 新增章节元数据，支持点击匹配章节跳转、Clear 清空按钮、?q= 地址同步及无 JS 列表摘要。',
+        '笔记页面新增 Stage 面包屑、带 Checkpoint 链接的同阶段笔记导航条、顶部快捷跳转、章节 # 锚点与返回目录链接、可折叠练习提示、惰性 wikilink 悬停/聚焦预览、按章节去重的 Referenced in 反向链接、阶段末篇检查点/下一阶段跳转栏，以及基于 localStorage（kb-study-progress）的 Mark as studied 学习进度切换。',
+        '全站笔记图（/notes/graph/）为 Quartz 画布补充 ?focus=<slug> 规范化解析，横幅新增 View relations 与 Clear focus 操作，高亮对应目录行，并提供渐进增强的目录快速筛选。',
+        'Algebra 1/Extended Study Map 新增跳转栏、总览统计、与笔记页同步的客户端学习进度条、阶段范围说明与检查点链接；课程图 SVG 在节点圆圈内显示学习顺序号，并将同列连线向左弯曲避开标题；CourseMapGraph 新增 Open page / Inspect 点击模式、节点检查器面板、阶段筛选下保留前置依赖、悬停/聚焦/固定覆盖、hashchange 监听与 Show on map 链接。阶段页新增跳转导航、阅读时长、已学标记及 Stage 4 返回课程图的链接。',
+      ],
+    },
+  },
+  {
     version: '0.5.1',
     date: '2027-01-01',
     id: 'changelog-2027-01-01-credit-style',

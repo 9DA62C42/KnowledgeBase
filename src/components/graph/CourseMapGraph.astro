@@ -1,12 +1,17 @@
 ---
 // SPDX-License-Identifier: MIT
 // Course-scoped course map graph: the existing SVG map with stage highlight,
-// edge toggles, zoom, hover/focus tracing, deep links, and a complete text
-// directory fallback. Rendered on the course's Study Map page.
+// edge toggles, zoom, click-mode inspector, hover/focus/pin tracing, deep links,
+// study progress sync, and a complete text directory fallback.
 import GraphSvg from './GraphSvg.astro';
 import type { Note, NoteStage } from '../../data/algebra-1e-notes/types.ts';
-import { buildNoteGraph } from '../../lib/notes-graph';
-import { getConnections, noteHref } from '../../lib/notes';
+import {
+  COURSE_NODE_ID,
+  buildNoteGraph,
+  noteNodeId,
+  stageNodeId,
+} from '../../lib/notes-graph';
+import { getConnections, noteHref, readingMinutes } from '../../lib/notes';
 import { toPlainText } from '../../lib/notes-search';
 import { withBase } from '../../lib/site';
 
@@ -19,6 +24,31 @@ interface Props {
   notes: Note[];
   stages: NoteStage[];
   notesHref?: string;
+}
+
+interface InspectorLink {
+  nodeId: string;
+  title: string;
+  href: string;
+  order?: number;
+}
+
+interface InspectorNodeMeta {
+  id: string;
+  kind: 'course' | 'stage' | 'note';
+  slug?: string;
+  title: string;
+  href: string;
+  stage?: number;
+  stageTitle?: string;
+  stageHref?: string;
+  order?: number;
+  readingMinutes?: number;
+  summary: string;
+  directoryId?: string;
+  prerequisites: InspectorLink[];
+  unlocks: InspectorLink[];
+  seeAlso: InspectorLink[];
 }
 
 const { course, notes, stages, notesHref } = Astro.props;
@@ -35,6 +65,70 @@ const courseBase = course.href.endsWith('/') ? course.href : `${course.href}/`;
 const stageRoute = (slug: string) => withBase(`${courseBase}${slug}/`);
 const resolvedNotesHref = withBase(notesHref ?? `${courseBase}notes/`);
 const totalEdges = graph.edges.length;
+const stageByNumber = new Map(sortedStages.map((stage) => [stage.number, stage]));
+
+const toLink = (item: Note): InspectorLink => ({
+  nodeId: noteNodeId(item.slug),
+  title: item.title,
+  href: withBase(noteHref(item.slug)),
+  order: item.order,
+});
+
+const inspectorMeta: Record<string, InspectorNodeMeta> = {};
+inspectorMeta[COURSE_NODE_ID] = {
+  id: COURSE_NODE_ID,
+  kind: 'course',
+  title: course.title,
+  href: withBase(course.href),
+  summary: `${sortedStages.length} stages and ${sortedNotes.length} study notes.`,
+  directoryId: 'course-map-directory',
+  prerequisites: [],
+  unlocks: sortedStages.map((stage) => ({
+    nodeId: stageNodeId(stage.number),
+    title: `Stage ${stage.number} — ${stage.focus}`,
+    href: stageRoute(stage.slug),
+  })),
+  seeAlso: [],
+};
+
+for (const stage of sortedStages) {
+  const stageNotes = sortedNotes.filter((note) => note.stage === stage.number);
+  inspectorMeta[stageNodeId(stage.number)] = {
+    id: stageNodeId(stage.number),
+    kind: 'stage',
+    slug: stage.slug,
+    title: `Stage ${stage.number} — ${stage.focus}`,
+    href: stageRoute(stage.slug),
+    stage: stage.number,
+    summary: `${stageNotes.length} ${stageNotes.length === 1 ? 'note' : 'notes'} in this stage.`,
+    directoryId: `dir-stage-${stage.number}`,
+    prerequisites: [],
+    unlocks: stageNotes.map(toLink),
+    seeAlso: [],
+  };
+}
+
+for (const note of sortedNotes) {
+  const connections = getConnections(note.slug);
+  const stage = stageByNumber.get(note.stage);
+  inspectorMeta[noteNodeId(note.slug)] = {
+    id: noteNodeId(note.slug),
+    kind: 'note',
+    slug: note.slug,
+    title: note.title,
+    href: withBase(noteHref(note.slug)),
+    stage: note.stage,
+    stageTitle: stage?.focus,
+    stageHref: stage ? stageRoute(stage.slug) : undefined,
+    order: note.order,
+    readingMinutes: readingMinutes(note),
+    summary: toPlainText(note.summary),
+    directoryId: `dir-note-${note.slug}`,
+    prerequisites: connections.prerequisites.map(toLink),
+    unlocks: connections.unlocks.map(toLink),
+    seeAlso: connections.seeAlso.map(toLink),
+  };
+}
 ---
 
 <section
@@ -90,6 +184,17 @@ const totalEdges = graph.edges.length;
       </div>
     </fieldset>
     <fieldset class="toolbar-group">
+      <legend>Click mode</legend>
+      <div class="chip-row">
+        <button type="button" class="chip" data-click-mode="open" aria-pressed="true">
+          Open page
+        </button>
+        <button type="button" class="chip" data-click-mode="inspect" aria-pressed="false">
+          Inspect
+        </button>
+      </div>
+    </fieldset>
+    <fieldset class="toolbar-group">
       <legend>Zoom</legend>
       <div class="chip-row">
         <button type="button" class="chip" data-zoom="in" aria-label="Zoom in">Zoom in +</button>
@@ -114,6 +219,14 @@ const totalEdges = graph.edges.length;
     </div>
     <p class="graph-scroll-hint">Scroll horizontally to explore the full map on a narrow screen.</p>
   </figure>
+
+  <aside
+    class="graph-inspector"
+    data-graph-inspector
+    aria-label="Selected node details"
+    aria-live="polite"
+    hidden
+  ></aside>
 
   <ul class="graph-legend" aria-label="Graph legend">
     <li><span class="legend-dot legend-dot--course" aria-hidden="true"></span> Course</li>
@@ -194,6 +307,10 @@ const totalEdges = graph.edges.length;
                           {mention(connections.unlocks)}
                         </>
                       )}
+                      {' · '}
+                      <a class="directory-map-link" href={`#graph-node-${noteNodeId(note.slug)}`}>
+                        Show on map ↑
+                      </a>
                     </span>
                   </li>
                 );
@@ -209,18 +326,76 @@ const totalEdges = graph.edges.length;
       <a href={resolvedNotesHref}>All notes ({sortedNotes.length})</a>
     </nav>
   </div>
+
+  <script type="application/json" data-course-map-data set:html={JSON.stringify(inspectorMeta)} />
 </section>
 
 <script>
+  interface InspectorLink {
+    nodeId: string;
+    title: string;
+    href: string;
+    order?: number;
+  }
+
+  interface InspectorNodeMeta {
+    id: string;
+    kind: 'course' | 'stage' | 'note';
+    slug?: string;
+    title: string;
+    href: string;
+    stage?: number;
+    stageTitle?: string;
+    stageHref?: string;
+    order?: number;
+    readingMinutes?: number;
+    summary: string;
+    directoryId?: string;
+    prerequisites: InspectorLink[];
+    unlocks: InspectorLink[];
+    seeAlso: InspectorLink[];
+  }
+
+  const PROGRESS_KEY = 'kb-study-progress';
   const section = document.querySelector<HTMLElement>('[data-graph-page]');
 
   if (section) {
     const svg = section.querySelector<SVGSVGElement>('[data-graph-svg]');
+    const scrollBox = section.querySelector<HTMLElement>('.graph-scroll');
     const toolbar = section.querySelector<HTMLElement>('[data-graph-toolbar]');
     const status = section.querySelector<HTMLElement>('[data-graph-status]');
+    const inspector = section.querySelector<HTMLElement>('[data-graph-inspector]');
+    const dataEl = section.querySelector<HTMLScriptElement>('[data-course-map-data]');
     const stageButtons = Array.from(section.querySelectorAll<HTMLButtonElement>('[data-stage-choice]'));
     const edgeToggles = Array.from(section.querySelectorAll<HTMLInputElement>('[data-edge-toggle]'));
+    const modeButtons = Array.from(section.querySelectorAll<HTMLButtonElement>('[data-click-mode]'));
     const zoomButtons = Array.from(section.querySelectorAll<HTMLButtonElement>('[data-zoom]'));
+
+    let nodeMeta: Record<string, InspectorNodeMeta> = {};
+    try {
+      if (dataEl?.textContent) nodeMeta = JSON.parse(dataEl.textContent) as Record<string, InspectorNodeMeta>;
+    } catch {
+      nodeMeta = {};
+    }
+
+    const readProgress = (): Record<string, boolean> => {
+      try {
+        const raw = window.localStorage.getItem(PROGRESS_KEY);
+        if (!raw) return {};
+        const parsed = JSON.parse(raw);
+        return parsed && typeof parsed === 'object' ? (parsed as Record<string, boolean>) : {};
+      } catch {
+        return {};
+      }
+    };
+
+    const writeProgress = (next: Record<string, boolean>) => {
+      try {
+        window.localStorage.setItem(PROGRESS_KEY, JSON.stringify(next));
+      } catch {
+        // Optional enhancement.
+      }
+    };
 
     if (svg && toolbar) {
       toolbar.hidden = false;
@@ -238,6 +413,8 @@ const totalEdges = graph.edges.length;
       const totalEdges = edges.length;
       let activeStage: number | null = null;
       let hoveredNode: string | null = null;
+      let pinnedNode: string | null = null;
+      let clickMode: 'open' | 'inspect' = 'open';
       const nodeById = new Map(nodes.map((node) => [node.dataset.nodeId ?? '', node]));
 
       const applyView = () => {
@@ -254,65 +431,183 @@ const totalEdges = graph.edges.length;
       };
 
       const resetHighlighting = () => {
-        for (const node of nodes) node.classList.remove('is-dimmed', 'is-active');
-        for (const edge of edges) edge.classList.remove('is-dimmed', 'is-active');
+        for (const node of nodes) node.classList.remove('is-dimmed', 'is-active', 'is-incoming');
+        for (const edge of edges) edge.classList.remove('is-dimmed', 'is-active', 'is-incoming');
         svg.classList.remove('is-filtering');
       };
 
-      const updateStatus = () => {
+      const syncStudiedNodes = () => {
+        const progress = readProgress();
+        for (const node of nodes) {
+          if (node.dataset.nodeKind !== 'note') continue;
+          const id = node.dataset.nodeId ?? '';
+          const meta = nodeMeta[id];
+          if (!meta?.slug) continue;
+          node.classList.toggle('is-studied', Boolean(progress[meta.slug]));
+        }
+      };
+
+      const renderInspector = (nodeId: string | null) => {
+        if (!inspector) return;
+        const meta = nodeId ? nodeMeta[nodeId] : undefined;
+        if (!meta) {
+          inspector.hidden = true;
+          inspector.replaceChildren();
+          return;
+        }
+
+        const header = document.createElement('div');
+        header.className = 'inspector-head';
+
+        const titleWrap = document.createElement('div');
+        const kicker = document.createElement('p');
+        kicker.className = 'inspector-meta';
+        if (meta.kind === 'note') {
+          kicker.textContent = `Stage ${meta.stage} · Note ${meta.order} · ~${meta.readingMinutes} min`;
+        } else if (meta.kind === 'stage') {
+          kicker.textContent = `Course stage ${meta.stage}`;
+        } else {
+          kicker.textContent = 'Course overview';
+        }
+        const titleEl = document.createElement('h3');
+        titleEl.className = 'inspector-title';
+        titleEl.textContent = meta.title;
+        titleWrap.append(kicker, titleEl);
+        header.append(titleWrap);
+
+        if (pinnedNode === meta.id) {
+          const clearBtn = document.createElement('button');
+          clearBtn.type = 'button';
+          clearBtn.className = 'inspector-clear';
+          clearBtn.textContent = 'Clear selection';
+          clearBtn.addEventListener('click', () => {
+            pinnedNode = null;
+            renderGraphState();
+          });
+          header.append(clearBtn);
+        }
+
+        const summary = document.createElement('p');
+        summary.className = 'inspector-summary';
+        summary.textContent = meta.summary;
+
+        const actions = document.createElement('div');
+        actions.className = 'inspector-actions';
+        const openLink = document.createElement('a');
+        openLink.className = 'inspector-primary';
+        openLink.href = meta.href;
+        openLink.textContent =
+          meta.kind === 'note'
+            ? 'Open note →'
+            : meta.kind === 'stage'
+              ? 'Open stage →'
+              : 'Open course →';
+        actions.append(openLink);
+
+        if (meta.directoryId) {
+          const dirLink = document.createElement('a');
+          dirLink.href = `#${meta.directoryId}`;
+          dirLink.textContent = 'Directory ↓';
+          actions.append(dirLink);
+        }
+
+        if (meta.kind === 'note' && meta.slug) {
+          const studiedBtn = document.createElement('button');
+          studiedBtn.type = 'button';
+          studiedBtn.className = 'study-done-btn';
+          const isStudied = Boolean(readProgress()[meta.slug]);
+          studiedBtn.setAttribute('aria-pressed', String(isStudied));
+          studiedBtn.classList.toggle('is-studied', isStudied);
+          studiedBtn.textContent = isStudied ? '✓ Studied' : 'Mark as studied';
+          studiedBtn.addEventListener('click', () => {
+            const progress = readProgress();
+            if (progress[meta.slug!]) delete progress[meta.slug!];
+            else progress[meta.slug!] = true;
+            writeProgress(progress);
+            syncStudiedNodes();
+            renderInspector(meta.id);
+            window.dispatchEvent(new CustomEvent('kb-study-progress-change', { detail: progress }));
+          });
+          actions.append(studiedBtn);
+        }
+
+        const groups: Node[] = [];
+        const addGroup = (label: string, items: InspectorLink[]) => {
+          if (items.length === 0) return;
+          const group = document.createElement('div');
+          group.className = 'inspector-group';
+          const groupLabel = document.createElement('span');
+          groupLabel.className = 'inspector-group-label';
+          groupLabel.textContent = `${label}: `;
+          group.append(groupLabel);
+          items.forEach((item, index) => {
+            if (index > 0) group.append(' · ');
+            const link = document.createElement('a');
+            link.href = item.href;
+            link.textContent = item.title;
+            group.append(link);
+            if (nodeIds.has(item.nodeId)) {
+              const trace = document.createElement('button');
+              trace.type = 'button';
+              trace.className = 'inspector-trace';
+              trace.textContent = 'trace';
+              trace.setAttribute('aria-label', `Trace ${item.title} on the map`);
+              trace.addEventListener('click', () => {
+                pinnedNode = item.nodeId;
+                scrollNodeIntoView(item.nodeId);
+                renderGraphState();
+              });
+              group.append(' ', trace);
+            }
+          });
+          groups.push(group);
+        };
+
+        addGroup('Prerequisites', meta.prerequisites);
+        addGroup(meta.kind === 'course' ? 'Stages' : meta.kind === 'stage' ? 'Notes' : 'Used later in', meta.unlocks);
+        addGroup('See also', meta.seeAlso);
+
+        inspector.replaceChildren(header, summary, actions, ...groups);
+        inspector.hidden = false;
+      };
+
+      const updateStatus = (focusedId: string | null) => {
         if (!status) return;
-        if (activeStage !== null) {
-          const stageNodes = nodes.filter(
-            (node) => node.dataset.nodeKind === 'stage' && Number(node.dataset.stage) === activeStage,
-          ).length;
+        if (focusedId) {
+          const meta = nodeMeta[focusedId];
+          const label =
+            meta?.title ??
+            nodeById.get(focusedId)?.querySelector('.graph-node-label')?.textContent?.trim() ??
+            'this node';
+          status.textContent =
+            pinnedNode === focusedId
+              ? `Pinned ${label}. Related nodes and links are highlighted.`
+              : `Tracing connections for ${label}. Related nodes and links are highlighted.`;
+        } else if (activeStage !== null) {
           const noteNodes = nodes.filter(
             (node) => node.dataset.nodeKind === 'note' && Number(node.dataset.stage) === activeStage,
           ).length;
-          status.textContent = `Stage ${activeStage} highlighted: ${noteNodes} notes and ${stageNodes} stage node; other nodes are dimmed.`;
-        } else if (hoveredNode) {
-          const node = nodeById.get(hoveredNode);
-          const label = node?.querySelector('.graph-node-label')?.textContent?.trim() ?? 'this node';
-          status.textContent = `Tracing connections for ${label}. Related nodes and links are highlighted.`;
+          const incomingNodes = nodes.filter((node) => node.classList.contains('is-incoming')).length;
+          status.textContent =
+            incomingNodes > 0
+              ? `Stage ${activeStage} highlighted: ${noteNodes} stage notes and ${incomingNodes} incoming prerequisite note(s).`
+              : `Stage ${activeStage} highlighted: ${noteNodes} notes; other nodes are dimmed.`;
         } else {
           status.textContent = `Showing all ${totalNodes} nodes and ${totalEdges} links.`;
         }
       };
 
-      const applyStageHighlight = () => {
-        resetHighlighting();
-        if (activeStage === null) {
-          updateStatus();
-          return;
+      const scrollNodeIntoView = (nodeId: string) => {
+        const node = nodeById.get(nodeId);
+        if (!node || !scrollBox) return;
+        try {
+          node.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+        } catch {
+          // Ignore browsers without smooth scrollIntoView options.
         }
-        svg.classList.add('is-filtering');
-        const keepNodes = new Set<string>();
-        for (const node of nodes) {
-          const isStageNode = node.dataset.nodeKind === 'stage' && Number(node.dataset.stage) === activeStage;
-          const isStageNote = node.dataset.nodeKind === 'note' && Number(node.dataset.stage) === activeStage;
-          const isCourse = node.dataset.nodeKind === 'course';
-          if (isStageNode || isStageNote) keepNodes.add(node.dataset.nodeId ?? '');
-          if (!(isStageNode || isStageNote || isCourse)) node.classList.add('is-dimmed');
-          if (isStageNode || isStageNote) node.classList.add('is-active');
-        }
-        for (const edge of edges) {
-          const source = edge.dataset.source ?? '';
-          const target = edge.dataset.target ?? '';
-          const keepEdge = keepNodes.has(source) && keepNodes.has(target) && edge.dataset.kind !== 'contains';
-          const courseToStage = edge.dataset.kind === 'contains' && target === `stage-${activeStage}`;
-          if (keepEdge || courseToStage) edge.classList.add('is-active');
-          else edge.classList.add('is-dimmed');
-        }
-        updateStatus();
       };
 
-      const applyHoverHighlight = (nodeId: string | null) => {
-        hoveredNode = nodeId;
-        if (activeStage !== null) return;
-        resetHighlighting();
-        if (!nodeId) {
-          updateStatus();
-          return;
-        }
+      const applyNodeHighlight = (nodeId: string) => {
         svg.classList.add('is-filtering');
         const neighbourIds = new Set<string>([nodeId]);
         const activeEdgeIds = new Set<string>();
@@ -332,15 +627,93 @@ const totalEdges = graph.edges.length;
           if (activeEdgeIds.has(edge.dataset.edgeId ?? '')) edge.classList.add('is-active');
           else edge.classList.add('is-dimmed');
         }
-        updateStatus();
       };
+
+      const applyStageHighlight = (stageNumber: number) => {
+        svg.classList.add('is-filtering');
+        const keepNodes = new Set<string>();
+        const incomingNodes = new Set<string>();
+        const incomingEdgeIds = new Set<string>();
+
+        for (const node of nodes) {
+          const isStageNode =
+            node.dataset.nodeKind === 'stage' && Number(node.dataset.stage) === stageNumber;
+          const isStageNote =
+            node.dataset.nodeKind === 'note' && Number(node.dataset.stage) === stageNumber;
+          if (isStageNode || isStageNote) keepNodes.add(node.dataset.nodeId ?? '');
+        }
+
+        // Keep incoming prerequisite edges from earlier stages visible.
+        for (const edge of edges) {
+          const source = edge.dataset.source ?? '';
+          const target = edge.dataset.target ?? '';
+          if (edge.dataset.kind === 'prerequisite' && keepNodes.has(target) && !keepNodes.has(source)) {
+            incomingEdgeIds.add(edge.dataset.edgeId ?? '');
+            incomingNodes.add(source);
+          }
+        }
+
+        for (const node of nodes) {
+          const id = node.dataset.nodeId ?? '';
+          const isCourse = node.dataset.nodeKind === 'course';
+          if (keepNodes.has(id)) {
+            node.classList.add('is-active');
+          } else if (incomingNodes.has(id)) {
+            node.classList.add('is-incoming');
+          } else if (!isCourse) {
+            node.classList.add('is-dimmed');
+          }
+        }
+        for (const edge of edges) {
+          const id = edge.dataset.edgeId ?? '';
+          const source = edge.dataset.source ?? '';
+          const target = edge.dataset.target ?? '';
+          const keepEdge = keepNodes.has(source) && keepNodes.has(target) && edge.dataset.kind !== 'contains';
+          const courseToStage = edge.dataset.kind === 'contains' && target === `stage-${stageNumber}`;
+          if (keepEdge || courseToStage) {
+            edge.classList.add('is-active');
+          } else if (incomingEdgeIds.has(id)) {
+            edge.classList.add('is-incoming');
+          } else {
+            edge.classList.add('is-dimmed');
+          }
+        }
+      };
+
+      const renderGraphState = () => {
+        resetHighlighting();
+        const focusedId = hoveredNode ?? pinnedNode;
+        if (focusedId) {
+          applyNodeHighlight(focusedId);
+          renderInspector(focusedId);
+          updateStatus(focusedId);
+        } else if (activeStage !== null) {
+          applyStageHighlight(activeStage);
+          renderInspector(stageNodeIdFromNumber(activeStage));
+          updateStatus(null);
+        } else {
+          renderInspector(null);
+          updateStatus(null);
+        }
+      };
+
+      const stageNodeIdFromNumber = (stageNumber: number): string => `stage-${stageNumber}`;
 
       for (const button of stageButtons) {
         button.addEventListener('click', () => {
           const value = button.dataset.stageChoice ?? 'all';
           activeStage = value === 'all' ? null : Number(value);
+          pinnedNode = null;
           for (const other of stageButtons) other.setAttribute('aria-pressed', String(other === button));
-          applyStageHighlight();
+          renderGraphState();
+        });
+      }
+
+      for (const button of modeButtons) {
+        button.addEventListener('click', () => {
+          const mode = button.dataset.clickMode === 'inspect' ? 'inspect' : 'open';
+          clickMode = mode;
+          for (const other of modeButtons) other.setAttribute('aria-pressed', String(other === button));
         });
       }
 
@@ -364,19 +737,55 @@ const totalEdges = graph.edges.length;
 
       for (const node of nodes) {
         const id = node.dataset.nodeId ?? '';
-        node.addEventListener('mouseenter', () => applyHoverHighlight(id));
-        node.addEventListener('mouseleave', () => {
-          if (hoveredNode === id) applyHoverHighlight(null);
+        node.addEventListener('mouseenter', () => {
+          hoveredNode = id;
+          renderGraphState();
         });
-        node.addEventListener('focus', () => applyHoverHighlight(id));
+        node.addEventListener('mouseleave', () => {
+          if (hoveredNode === id) {
+            hoveredNode = null;
+            renderGraphState();
+          }
+        });
+        node.addEventListener('focus', () => {
+          hoveredNode = id;
+          renderGraphState();
+        });
         node.addEventListener('blur', () => {
-          if (hoveredNode === id) applyHoverHighlight(null);
+          if (hoveredNode === id) {
+            hoveredNode = null;
+            renderGraphState();
+          }
+        });
+        node.addEventListener('click', (event) => {
+          if (clickMode === 'inspect') {
+            event.preventDefault();
+            pinnedNode = pinnedNode === id ? null : id;
+            hoveredNode = null;
+            renderGraphState();
+          }
         });
       }
 
-      const hash = window.location.hash;
-      const match = hash.match(/^#graph-node-(note-.+|stage-\d+|course)$/);
-      if (match && nodeIds.has(match[1])) applyHoverHighlight(match[1]);
+      const applyHashTarget = (shouldScroll: boolean) => {
+        const hash = window.location.hash;
+        const match = hash.match(/^#graph-node-(note-.+|stage-\d+|course)$/);
+        if (match && nodeIds.has(match[1])) {
+          pinnedNode = match[1];
+          hoveredNode = null;
+          renderGraphState();
+          if (shouldScroll) scrollNodeIntoView(match[1]);
+        }
+      };
+
+      window.addEventListener('hashchange', () => applyHashTarget(true));
+      window.addEventListener('kb-study-progress-change', () => {
+        syncStudiedNodes();
+        if (pinnedNode) renderInspector(pinnedNode);
+      });
+
+      syncStudiedNodes();
+      applyHashTarget(true);
     }
   }
 </script>
@@ -434,7 +843,7 @@ const totalEdges = graph.edges.length;
     display: flex;
     flex-wrap: wrap;
     align-items: flex-start;
-    gap: 0.65rem 1.75rem;
+    gap: 0.65rem 1.5rem;
     margin: 0.85rem 0 0.5rem;
     padding: 0.65rem 0;
     border-top: 1px solid var(--line);
@@ -548,6 +957,109 @@ const totalEdges = graph.edges.length;
     color: var(--ink-soft);
     font-family: var(--font-sans);
     font-size: 0.8rem;
+  }
+
+  .graph-inspector {
+    display: grid;
+    gap: 0.45rem;
+    margin: 0.75rem 0 0.9rem;
+    padding: 0.8rem 0.95rem;
+    border: 1px solid var(--line-strong);
+    border-left: 3px solid var(--subject);
+    border-radius: var(--radius);
+    background: var(--surface);
+    font-family: var(--font-sans);
+  }
+
+  .graph-inspector[hidden] {
+    display: none;
+  }
+
+  .graph-inspector :global(.inspector-head) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.4rem 1rem;
+  }
+
+  .graph-inspector :global(.inspector-meta) {
+    margin: 0 0 0.1rem;
+    color: var(--ink-soft);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+  }
+
+  .graph-inspector :global(.inspector-title) {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: 1.08rem;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .graph-inspector :global(.inspector-clear) {
+    min-height: 32px;
+    padding: 0.15rem 0.6rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--ink-soft);
+    font-family: var(--font-sans);
+    font-size: 0.78rem;
+    cursor: pointer;
+  }
+
+  .graph-inspector :global(.inspector-clear:hover) {
+    color: var(--ink);
+    background: var(--surface-muted);
+  }
+
+  .graph-inspector :global(.inspector-summary) {
+    margin: 0;
+    color: var(--ink-soft);
+    font-family: var(--font-serif);
+    font-size: 0.92rem;
+    line-height: 1.5;
+  }
+
+  .graph-inspector :global(.inspector-actions) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 1rem;
+    font-size: 0.86rem;
+  }
+
+  .graph-inspector :global(.inspector-primary) {
+    font-weight: 600;
+  }
+
+  .graph-inspector :global(.inspector-group) {
+    font-size: 0.82rem;
+    line-height: 1.55;
+    color: var(--ink-soft);
+  }
+
+  .graph-inspector :global(.inspector-group-label) {
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .graph-inspector :global(.inspector-trace) {
+    padding: 0.05rem 0.35rem;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: transparent;
+    color: var(--ink-soft);
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    cursor: pointer;
+  }
+
+  .graph-inspector :global(.inspector-trace:hover) {
+    border-color: var(--subject);
+    color: var(--ink);
   }
 
   .graph-legend {
@@ -689,17 +1201,21 @@ const totalEdges = graph.edges.length;
 
   .directory-note {
     display: block;
-    margin-top: 0.15rem;
+    margin: 0.15rem 0 0 2.25rem;
     color: var(--ink-soft);
   }
 
   .directory-relations {
     display: block;
-    margin-top: 0.25rem;
+    margin: 0.25rem 0 0 2.25rem;
     color: var(--ink-soft);
     font-family: var(--font-sans);
     font-size: 0.82rem;
     line-height: 1.55;
+  }
+
+  .directory-map-link {
+    white-space: nowrap;
   }
 
   .relation-label {
@@ -709,6 +1225,13 @@ const totalEdges = graph.edges.length;
   @media (max-width: 720px) {
     .graph-scroll-hint {
       display: block;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .directory-note,
+    .directory-relations {
+      margin-left: 0;
     }
   }
 </style>

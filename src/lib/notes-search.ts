@@ -4,6 +4,11 @@
 
 import type { Note, NoteBlock } from '../data/algebra-1e-notes/types.ts';
 
+export interface NoteSearchSection {
+  id: string;
+  heading: string;
+}
+
 export interface NoteSearchEntry {
   slug: string;
   title: string;
@@ -12,6 +17,7 @@ export interface NoteSearchEntry {
   summary: string;
   keywords: string[];
   headings: string[];
+  sections: NoteSearchSection[];
   text: string;
   /** Prose-only plain text (math removed) used for readable search snippets. */
   snippetText: string;
@@ -280,6 +286,10 @@ export function buildSearchIndex(notes: Note[]): NoteSearchEntry[] {
       summary: toPlainText(note.summary),
       keywords: [...note.keywords],
       headings: noteHeadings(note),
+      sections: note.sections.map((section) => ({
+        id: section.id,
+        heading: toPlainText(section.heading),
+      })),
       text: notePlainText(note),
       snippetText: noteSnippetText(note),
     }));

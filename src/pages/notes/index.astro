@@ -3,10 +3,12 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { publishedNotes } from '../../data/published-notes.ts';
 import {
+  NOTES_GRAPH_ROUTE,
   NOTES_SEARCH_INDEX_ROUTE,
   NOTE_SOURCE_STATEMENT,
   noteHref,
 } from '../../lib/notes';
+import { toPlainText } from '../../lib/notes-search';
 import { withBase } from '../../lib/site';
 ---
 
@@ -36,8 +38,14 @@ import { withBase } from '../../lib/site';
         spellcheck="false"
         data-notes-search-input
       />
+      <button class="notes-search-clear" type="button" data-notes-search-clear hidden>Clear</button>
       <button class="notes-search-submit" type="submit">Search</button>
     </form>
+    <nav class="text-links" aria-label="Browse shortcuts">
+      <a href={`${withBase(NOTES_GRAPH_ROUTE)}#obsidian-graph`}>All notes graph →</a>
+      <a href={withBase('/subjects/')}>Subjects</a>
+      <a href={withBase('/courses/')}>Courses</a>
+    </nav>
   </div>
 
   <section
@@ -72,6 +80,7 @@ import { withBase } from '../../lib/site';
                 Stage {note.stage} · Note {note.order}
               </span>
             </div>
+            <p class="result-summary" data-summary>{toPlainText(note.summary)}</p>
             <p class="result-match" data-match hidden></p>
           </li>
         ))
@@ -95,6 +104,11 @@ import { withBase } from '../../lib/site';
 </BaseLayout>
 
 <script>
+  interface SearchSection {
+    id: string;
+    heading: string;
+  }
+
   interface SearchEntry {
     slug: string;
     title: string;
@@ -103,6 +117,7 @@ import { withBase } from '../../lib/site';
     summary: string;
     keywords: string[];
     headings: string[];
+    sections?: SearchSection[];
     text: string;
     snippetText: string;
   }
@@ -112,6 +127,7 @@ import { withBase } from '../../lib/site';
   if (root) {
     const form = document.querySelector<HTMLFormElement>('[data-notes-search-form]');
     const input = document.querySelector<HTMLInputElement>('[data-notes-search-input]');
+    const clearButton = document.querySelector<HTMLButtonElement>('[data-notes-search-clear]');
     const heading = root.querySelector<HTMLElement>('[data-notes-heading]');
     const status = root.querySelector<HTMLElement>('[data-notes-status]');
     const list = root.querySelector<HTMLOListElement>('[data-notes-list]');
@@ -127,6 +143,21 @@ import { withBase } from '../../lib/site';
 
     const normalise = (value: string) => value.toLowerCase().replace(/\s+/g, ' ').trim();
 
+    const syncUrl = (rawQuery: string) => {
+      try {
+        const url = new URL(window.location.href);
+        if (rawQuery) url.searchParams.set('q', rawQuery);
+        else url.searchParams.delete('q');
+        window.history.replaceState(null, '', url.toString());
+      } catch {
+        // Ignore history restrictions in sandboxed viewers.
+      }
+    };
+
+    const syncClearButton = (rawQuery: string) => {
+      if (clearButton) clearButton.hidden = !rawQuery.trim();
+    };
+
     const ensureEntries = async (): Promise<void> => {
       if (entries || loadFailed || loadStarted || !indexUrl) return;
       loadStarted = true;
@@ -141,12 +172,24 @@ import { withBase } from '../../lib/site';
       }
     };
 
-    const snippetFor = (entry: SearchEntry, token: string): string => {
+    const snippetFor = (entry: SearchEntry, query: string, tokens: string[]): string => {
       const haystack = entry.snippetText || entry.text;
-      const position = haystack.toLowerCase().indexOf(token);
+      const lower = haystack.toLowerCase();
+      const candidates = [query, ...[...tokens].sort((a, b) => b.length - a.length)];
+      let position = -1;
+      let matchLen = 0;
+      for (const candidate of candidates) {
+        if (!candidate) continue;
+        const found = lower.indexOf(candidate);
+        if (found >= 0) {
+          position = found;
+          matchLen = candidate.length;
+          break;
+        }
+      }
       if (position < 0) return '';
       const start = Math.max(0, position - 56);
-      const end = Math.min(haystack.length, position + token.length + 88);
+      const end = Math.min(haystack.length, position + matchLen + 88);
       const prefix = start > 0 ? '…' : '';
       const suffix = end < haystack.length ? '…' : '';
       return `${prefix}${haystack.slice(start, end).replace(/\s+/g, ' ').trim()}${suffix}`;
@@ -154,7 +197,11 @@ import { withBase } from '../../lib/site';
 
     const templateItem = initialItems[0] as HTMLLIElement | undefined;
 
-    const makeResultItem = (entry: SearchEntry, detail: string): HTMLLIElement => {
+    const makeResultItem = (
+      entry: SearchEntry,
+      matchedSections: SearchSection[],
+      fallbackDetail: string,
+    ): HTMLLIElement => {
       const item = templateItem?.cloneNode(true) as HTMLLIElement | undefined;
       if (!item) return document.createElement('li');
       item.className = 'result-item';
@@ -165,15 +212,28 @@ import { withBase } from '../../lib/site';
 
       const link = item.querySelector<HTMLAnchorElement>('.result-link');
       const meta = item.querySelector<HTMLElement>('.result-meta');
-      const match = item.querySelector<HTMLElement>('.result-match');
+      const summary = item.querySelector<HTMLElement>('[data-summary]');
+      const match = item.querySelector<HTMLElement>('[data-match]');
       if (link) {
         link.href = `${notesBase}${entry.slug}/`;
         link.textContent = entry.title;
       }
       if (meta) meta.textContent = `Stage ${entry.stage} · Note ${entry.order}`;
+      if (summary) summary.hidden = true;
       if (match) {
-        if (detail) {
-          match.textContent = detail;
+        if (matchedSections.length > 0) {
+          match.replaceChildren('Sections: ');
+          matchedSections.slice(0, 4).forEach((section, index) => {
+            if (index > 0) match.append(' · ');
+            const sectionLink = document.createElement('a');
+            sectionLink.className = 'result-section-link';
+            sectionLink.href = `${notesBase}${entry.slug}/#${section.id}`;
+            sectionLink.textContent = section.heading;
+            match.append(sectionLink);
+          });
+          match.hidden = false;
+        } else if (fallbackDetail) {
+          match.textContent = fallbackDetail;
           match.hidden = false;
         } else {
           match.textContent = '';
@@ -183,16 +243,27 @@ import { withBase } from '../../lib/site';
       return item;
     };
 
-    const renderAll = () => {
+    const renderAll = (resetInput = false) => {
       if (!list) return;
+      for (const item of initialItems) {
+        const summary = item.querySelector<HTMLElement>('[data-summary]');
+        const match = item.querySelector<HTMLElement>('[data-match]');
+        if (summary) summary.hidden = false;
+        if (match) match.hidden = true;
+      }
       list.replaceChildren(...initialItems);
       if (heading) heading.textContent = 'All notes';
       if (status) status.textContent = `${initialItems.length} notes`;
       if (emptyBox) emptyBox.hidden = true;
-      if (input) input.value = '';
+      if (resetInput && input) input.value = '';
+      syncClearButton(input?.value ?? '');
+      syncUrl('');
     };
 
-    const renderMatches = (rawQuery: string, matches: Array<{ entry: SearchEntry; detail: string }>) => {
+    const renderMatches = (
+      rawQuery: string,
+      matches: Array<{ entry: SearchEntry; matchedSections: SearchSection[]; detail: string }>,
+    ) => {
       if (!list) return;
       if (heading) heading.textContent = `Results for “${rawQuery}”`;
       if (status) {
@@ -204,18 +275,23 @@ import { withBase } from '../../lib/site';
         return;
       }
       if (emptyBox) emptyBox.hidden = true;
-      list.replaceChildren(...matches.map(({ entry, detail }) => makeResultItem(entry, detail)));
+      list.replaceChildren(
+        ...matches.map(({ entry, matchedSections, detail }) =>
+          makeResultItem(entry, matchedSections, detail),
+        ),
+      );
     };
 
     const runSearch = async () => {
       if (!input) return;
       const rawQuery = input.value.trim();
       const query = normalise(rawQuery);
+      syncClearButton(rawQuery);
       if (!query) {
-        renderAll();
-        if (input.value) input.value = '';
+        renderAll(false);
         return;
       }
+      syncUrl(rawQuery);
       const version = ++requestVersion;
       await ensureEntries();
       if (version !== requestVersion) return;
@@ -249,21 +325,38 @@ import { withBase } from '../../lib/site';
             if (text.includes(token)) score += 1;
           }
           if (title.includes(query)) score += 18;
+          if (keywordText.includes(query)) score += 10;
+          if (headingText.includes(query)) score += 6;
+          if (summary.includes(query)) score += 4;
+          const matchedSections = (entry.sections ?? []).filter((section) =>
+            tokens.some((token) => section.heading.toLowerCase().includes(token)),
+          );
           const matchedHeadings = entry.headings.filter((item) =>
             tokens.some((token) => item.toLowerCase().includes(token)),
           );
           let detail = '';
-          if (matchedHeadings.length > 0) {
-            detail = `Sections: ${matchedHeadings.slice(0, 3).join(' · ')}`;
-          } else {
-            const snippet = snippetFor(entry, tokens[0]);
-            detail = snippet ? `Match: ${snippet}` : '';
+          if (matchedSections.length === 0) {
+            if (matchedHeadings.length > 0) {
+              detail = `Sections: ${matchedHeadings.slice(0, 3).join(' · ')}`;
+            } else {
+              const snippet = snippetFor(entry, query, tokens);
+              detail = snippet ? `Match: ${snippet}` : '';
+            }
           }
-          return { entry, score, detail };
+          return { entry, score, matchedSections, detail };
         })
-        .filter((match): match is { entry: SearchEntry; score: number; detail: string } => Boolean(match))
+        .filter(
+          (
+            match,
+          ): match is {
+            entry: SearchEntry;
+            score: number;
+            matchedSections: SearchSection[];
+            detail: string;
+          } => Boolean(match),
+        )
         .sort((a, b) => b.score - a.score || a.entry.order - b.entry.order)
-        .map(({ entry, detail }) => ({ entry, detail }));
+        .map(({ entry, matchedSections, detail }) => ({ entry, matchedSections, detail }));
 
       renderMatches(rawQuery, matches);
     };
@@ -271,10 +364,20 @@ import { withBase } from '../../lib/site';
     let debounce = 0;
     input?.addEventListener('input', () => {
       window.clearTimeout(debounce);
+      syncClearButton(input.value);
       debounce = window.setTimeout(() => void runSearch(), 110);
     });
-    form?.addEventListener('submit', () => {
+    clearButton?.addEventListener('click', () => {
       window.clearTimeout(debounce);
+      renderAll(true);
+      input?.focus();
+    });
+    form?.addEventListener('submit', (event) => {
+      window.clearTimeout(debounce);
+      if (entries) {
+        event.preventDefault();
+        void runSearch();
+      }
     });
 
     const initialQuery = new URLSearchParams(window.location.search).get('q') ?? '';
@@ -312,6 +415,7 @@ import { withBase } from '../../lib/site';
     outline-offset: 1px;
   }
 
+  .notes-search-clear,
   .notes-search-submit {
     flex: none;
     min-height: 42px;
@@ -326,14 +430,44 @@ import { withBase } from '../../lib/site';
     cursor: pointer;
   }
 
+  .notes-search-clear {
+    background: transparent;
+    color: var(--ink-soft);
+    font-weight: 500;
+  }
+
+  .notes-search-clear[hidden] {
+    display: none;
+  }
+
+  .notes-search-clear:hover,
   .notes-search-submit:hover {
     border-color: var(--ink-soft);
     background: var(--surface);
+    color: var(--ink);
   }
 
+  .notes-search-clear:focus-visible,
   .notes-search-submit:focus-visible {
     outline: 2px solid var(--focus);
     outline-offset: 2px;
+  }
+
+  .text-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.15rem 1.25rem;
+    margin-top: 0.7rem;
+    font-family: var(--font-sans);
+    font-size: 0.88rem;
+    font-weight: 500;
+  }
+
+  .text-links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
   }
 
   .results-head {
@@ -396,15 +530,27 @@ import { withBase } from '../../lib/site';
     white-space: nowrap;
   }
 
+  .result-summary,
   .result-match {
     max-width: var(--reading);
-    margin: 0.1rem 0 0;
+    margin: 0.15rem 0 0;
     color: var(--ink-soft);
     font-family: var(--font-serif);
     font-size: 0.92rem;
     line-height: 1.5;
   }
 
+  .result-match {
+    font-family: var(--font-sans);
+    font-size: 0.84rem;
+  }
+
+  .result-match :global(.result-section-link) {
+    color: var(--link);
+    font-weight: 500;
+  }
+
+  .result-summary[hidden],
   .result-match[hidden],
   .results-empty[hidden] {
     display: none;
@@ -419,9 +565,10 @@ import { withBase } from '../../lib/site';
 
   @media (max-width: 480px) {
     .notes-search-form {
-      flex-direction: column;
+      flex-wrap: wrap;
     }
 
+    .notes-search-clear,
     .notes-search-submit {
       align-self: flex-start;
     }

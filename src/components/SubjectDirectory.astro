@@ -7,11 +7,13 @@ interface Props {
   showSummaries?: boolean;
   /** Heading level for subject names: 3 on the homepage, 2 on /subjects/. */
   headingLevel?: 2 | 3;
-  /** Render a collapsed-by-default <details> tree (homepage) instead of the full index. */
+  /** Render a collapsible <details> tree (homepage) instead of the full index. */
   collapsible?: boolean;
+  /** Open disclosures by default so notes are reachable in one click. */
+  defaultOpen?: boolean;
 }
 
-const { showSummaries = false, headingLevel = 3, collapsible = false } = Astro.props;
+const { showSummaries = false, headingLevel = 3, collapsible = false, defaultOpen = true } = Astro.props;
 ---
 
 {
@@ -27,6 +29,8 @@ const { showSummaries = false, headingLevel = 3, collapsible = false } = Astro.p
           data-subject={view.subject.id}
           data-persist-key={`subject-${view.subject.id}`}
           data-collapsible="subject"
+          data-default-open={defaultOpen ? 'true' : 'false'}
+          open={defaultOpen}
         >
           <summary class="nn-summary">
             <span class="nn-name" id={subjectAnchor(view.subject.id)}>
@@ -50,6 +54,8 @@ const { showSummaries = false, headingLevel = 3, collapsible = false } = Astro.p
                       data-field={fieldView.field.id}
                       data-persist-key={`field-${fieldView.field.id}`}
                       data-collapsible="field"
+                      data-default-open={defaultOpen ? 'true' : 'false'}
+                      open={defaultOpen}
                     >
                       <summary class="nn-field-summary">
                         <span class="nn-field-name" id={fieldHeadingId}>

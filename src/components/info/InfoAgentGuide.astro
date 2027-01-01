@@ -156,9 +156,10 @@ npm run hooks:install     # install local Git pre-commit hook`;
               <code>info.ts</code>（Info 路由、标签与语言辅助函数）、<code>site.ts</code>（
               <code>withBase()</code>）、<code>math.ts</code>（构建时 KaTeX 渲染器：
               <code>$...$</code> 行内公式、<code>$$...$$</code> 独立公式、<code>{'\\vv'}</code>{' '}
-              宏）、<code>catalog.ts</code>（目录构建与校验）、<code>notes.ts</code>（笔记路由、先修与关联）、
-              <code>notes-search.ts</code>（搜索索引）、<code>notes-graph.ts</code>（课程图与
-              全站 Quartz 笔记图数据）、<code>quartz-graph.ts</code>（Quartz 图组件渲染与本地资源改写）、
+              宏）、<code>catalog.ts</code>（目录构建与校验）、<code>notes.ts</code>（笔记路由、先修、关联与章节反向链接）、
+              <code>notes-search.ts</code>（含章节元数据的搜索索引）、<code>notes-graph.ts</code>（课程图与
+              全站 Quartz 笔记图数据）、<code>quartz-graph.ts</code>（Quartz 图组件渲染、<code>?focus=</code>{' '}
+              规范化与本地资源改写）、
               <code>wikilinks.ts</code>（wikilink 解析与校验）、<code>notes-render.ts</code>（KaTeX 与
               wikilink 渲染）、<code>token-usage.ts</code>、<code>contributors.ts</code>。
             </>
@@ -170,9 +171,11 @@ npm run hooks:install     # install local Git pre-commit hook`;
               (<code>withBase()</code>), <code>math.ts</code> (build-time KaTeX renderer:{' '}
               <code>$...$</code> inline, <code>$$...$$</code> display, <code>{'\\vv'}</code>{' '}
               macro), <code>catalog.ts</code> (catalog builder/validator), <code>notes.ts</code>{' '}
-              (note routes, prerequisites, related links), <code>notes-search.ts</code> (search
-              index), <code>notes-graph.ts</code> (course-map and all-notes Quartz graph data),{' '}
-              <code>quartz-graph.ts</code> (Quartz graph component render and local asset URLs),{' '}
+              (note routes, prerequisites, related links, section backlinks),{' '}
+              <code>notes-search.ts</code> (search index with section metadata),{' '}
+              <code>notes-graph.ts</code> (course-map and all-notes Quartz graph data),{' '}
+              <code>quartz-graph.ts</code> (Quartz graph component render, <code>?focus=</code>{' '}
+              normalization, and local asset URLs),{' '}
               <code>wikilinks.ts</code> (wikilink parsing/validation), <code>notes-render.ts</code>{' '}
               (KaTeX + wikilink rendering), <code>token-usage.ts</code>,{' '}
               <code>contributors.ts</code>.

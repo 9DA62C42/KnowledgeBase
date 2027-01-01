@@ -5,7 +5,7 @@ import { noteStages } from '../data/algebra-1e-notes/index.ts';
 import type { Note, NoteStageNumber } from '../data/algebra-1e-notes/types.ts';
 import { publishedNoteBySlug, publishedNotes } from '../data/published-notes.ts';
 import { notePlainText, toPlainText } from './notes-search.ts';
-import { collectInlineTargets } from './wikilinks.ts';
+import { collectInlineTargets, collectNoteWikiEntries } from './wikilinks.ts';
 
 export const NOTES_ROUTE = '/notes/';
 export const NOTES_GRAPH_ROUTE = '/notes/graph/';
@@ -64,6 +64,54 @@ export interface NoteConnections {
   seeAlso: Note[];
   /** Notes that list the current note under See Also. */
   referencedBy: Note[];
+}
+
+export interface NoteBacklink {
+  note: Note;
+  sectionId: string | null;
+  sectionHeading: string | null;
+  where: string;
+}
+
+/**
+ * Section-level backlinks from other notes that mention this note via inline
+ * [[wikilinks]], deduplicated per source note and section in study order.
+ */
+export function getBacklinkMentions(slug: string): NoteBacklink[] {
+  if (!publishedNoteBySlug[slug]) return [];
+  const mentions: NoteBacklink[] = [];
+  const seen = new Set<string>();
+  const orderedNotes = [...notes].sort(
+    (a, b) => a.order - b.order || a.slug.localeCompare(b.slug),
+  );
+
+  for (const candidate of orderedNotes) {
+    if (candidate.slug === slug) continue;
+    for (const entry of collectNoteWikiEntries(candidate)) {
+      if (!entry.link.resolved || entry.link.slug !== slug) continue;
+      let sectionId: string | null = null;
+      let sectionHeading: string | null = null;
+      const sectionMatch = entry.where.match(/^sections\[(\d+)\]/);
+      if (sectionMatch) {
+        const section = candidate.sections[Number(sectionMatch[1])];
+        if (section) {
+          sectionId = section.id;
+          sectionHeading = toPlainText(section.heading);
+        }
+      } else if (entry.where.startsWith('practice[')) {
+        sectionId = 'practice';
+        sectionHeading = 'Practice';
+      } else if (entry.where.startsWith('takeaways[')) {
+        sectionId = 'takeaways';
+        sectionHeading = 'Key takeaways';
+      }
+      const key = `${candidate.slug}#${sectionId ?? ''}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      mentions.push({ note: candidate, sectionId, sectionHeading, where: entry.where });
+    }
+  }
+  return mentions;
 }
 
 /**

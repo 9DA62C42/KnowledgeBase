@@ -17,10 +17,11 @@ import { withBase } from '../../lib/site';
     <p class="lede">Notes grouped by subject and field, in study order.</p>
   </div>
 
-  <SubjectDirectory showSummaries={false} headingLevel={2} />
+  <SubjectDirectory showSummaries={true} headingLevel={2} />
 
   <nav class="text-links" aria-label="More ways to browse">
     <a href={withBase('/courses/')}>Courses →</a>
+    <a href={withBase('/notes/')}>Notes search</a>
     <a href={withBase('/notes/graph/')}>All notes graph</a>
   </nav>
 </BaseLayout>
