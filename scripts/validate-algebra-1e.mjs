@@ -1388,6 +1388,20 @@ function checkDist(errors, graph, searchModel) {
           if (JSON.stringify(entry.headings) !== JSON.stringify(expected.headings)) {
             errors.push(`Search index entry ${expected.slug} differs in headings.`);
           }
+          if (
+            !Array.isArray(entry.sections) ||
+            JSON.stringify(entry.sections) !== JSON.stringify(expected.sections) ||
+            entry.sections.some(
+              (section) =>
+                !section ||
+                typeof section.id !== 'string' ||
+                !section.id.trim() ||
+                typeof section.heading !== 'string' ||
+                !section.heading.trim(),
+            )
+          ) {
+            errors.push(`Search index entry ${expected.slug} differs in sections or has empty section metadata.`);
+          }
         }
       }
     } catch (error) {

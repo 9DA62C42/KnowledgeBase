@@ -148,6 +148,18 @@ function hitRect(node: GraphNode) {
             rx="5"
           />
           <circle class="graph-node-dot" cx={node.x} cy={node.y} r={node.radius} />
+          {node.kind === 'note' && node.order !== undefined && (
+            <text
+              class="graph-node-order"
+              x={node.x}
+              y={node.y}
+              text-anchor="middle"
+              dominant-baseline="central"
+              aria-hidden="true"
+            >
+              {node.order}
+            </text>
+          )}
           {node.lines.map((line, index) => (
             <text
               class="graph-node-label"
@@ -235,6 +247,23 @@ function hitRect(node: GraphNode) {
     transition: fill 0.12s ease, stroke 0.12s ease, stroke-width 0.12s ease;
   }
 
+  .graph-node-order {
+    fill: var(--ink-soft);
+    font-size: 9.5px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+  }
+
+  .graph-node.is-studied .graph-node-dot {
+    fill: var(--accent-soft);
+    stroke: var(--accent);
+  }
+
+  .graph-node.is-studied .graph-node-order {
+    fill: var(--accent);
+  }
+
   .graph-node--course .graph-node-dot {
     fill: var(--accent);
     stroke: var(--paper);
@@ -273,6 +302,10 @@ function hitRect(node: GraphNode) {
     stroke: var(--link);
   }
 
+  .graph-node:hover .graph-node-order {
+    fill: var(--paper);
+  }
+
   .graph-node:hover .graph-node-label {
     fill: var(--link);
   }
@@ -282,6 +315,11 @@ function hitRect(node: GraphNode) {
     stroke: var(--focus);
     stroke-width: 3.4;
     fill: var(--accent-soft);
+  }
+
+  .graph-node:focus .graph-node-order,
+  .graph-node:focus-visible .graph-node-order {
+    fill: var(--focus);
   }
 
   .graph-node:focus .graph-node-label,
@@ -296,6 +334,15 @@ function hitRect(node: GraphNode) {
     opacity: 0.1;
   }
 
+  .kb-graph.is-filtering .graph-node.is-incoming {
+    opacity: 0.72;
+  }
+
+  .kb-graph.is-filtering .graph-edge.is-incoming {
+    opacity: 0.72;
+    stroke-width: 2;
+  }
+
   .kb-graph.is-filtering .graph-node.is-dimmed .graph-node-label {
     fill: var(--ink-soft);
   }
@@ -308,6 +355,10 @@ function hitRect(node: GraphNode) {
   .kb-graph .graph-node.is-active .graph-node-dot {
     stroke-width: 3.2;
     fill: var(--accent-soft);
+  }
+
+  .kb-graph .graph-node.is-active .graph-node-order {
+    fill: var(--ink);
   }
 
   .kb-graph .graph-node.is-active .graph-node-label {

@@ -4,6 +4,8 @@
 // stay untouched and links only become anchors when they resolve to real notes.
 
 import { renderMathInline, renderMathText } from './math';
+import { getNote } from './notes';
+import { toPlainText } from './notes-search';
 import { withBase } from './site';
 import { resolveWikiLink, scanWikiSegments } from './wikilinks';
 
@@ -22,9 +24,21 @@ function anchorFor(inner: string, currentSlug: string): string {
     return `<span class="wikilink wikilink--unresolved" title="${escapeHtml(link.error ?? 'Unresolved note link')}">${escapeHtml(link.raw)}</span>`;
   }
   const href = link.href.startsWith('/') ? withBase(link.href) : link.href;
+  const targetNote = link.slug ? getNote(link.slug) : undefined;
+  let titleAttr = '';
+  if (targetNote) {
+    const targetSection = link.sectionId
+      ? targetNote.sections.find((section) => section.id === link.sectionId)
+      : undefined;
+    const titleText = targetSection
+      ? `${targetNote.title} § ${toPlainText(targetSection.heading)}`
+      : `${targetNote.title} (Note ${targetNote.order})`;
+    titleAttr = `title="${escapeHtml(titleText)}"`;
+  }
   const targetAttrs = [
     `data-wikilink-target="${escapeHtml(link.slug ?? '')}"`,
     link.sectionId ? `data-wikilink-section="${escapeHtml(link.sectionId)}"` : '',
+    titleAttr,
   ]
     .filter(Boolean)
     .join(' ');

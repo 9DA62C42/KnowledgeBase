@@ -165,57 +165,67 @@ compatibility re-export.
   valid built pages must contain no raw `[[...]]` in visible text. Keep wikilinks out of math and
   summaries; never invent targets or embed external content.
 - `src/lib/notes.ts` exposes routes/relationships: `noteHref`, `stageHref`, `getConnections`,
-  `effectiveSeeAlso`, `getSeeAlsoNeighbours`, `readingMinutes`, `NOTE_SOURCE_STATEMENT`; its
-  `notes` list and lookup come from `src/data/published-notes.ts`. Prerequisites are directed and
-  earlier in order; unlocks are reverse prerequisites. See Also combines metadata `seeAlso` in
-  both directions plus inline wikilink targets in both directions, excluding prerequisite pairs.
-  Note-page related/backlink areas use this data.
+  `getBacklinkMentions`, `effectiveSeeAlso`, `getSeeAlsoNeighbours`, `readingMinutes`,
+  `NOTE_SOURCE_STATEMENT`; its `notes` list and lookup come from `src/data/published-notes.ts`.
+  Prerequisites are directed and earlier in order; unlocks are reverse prerequisites. See Also
+  combines metadata `seeAlso` in both directions plus inline wikilink targets in both directions,
+  excluding prerequisite pairs. Note-page related/backlink areas use this data, including
+  deduplicated section-level `Referenced in` mentions.
 - `src/lib/notes-graph.ts` builds the course map graph model from notes/stages/course and the
   same relationship data: `contains` (course→stage), `covers` (stage→note), `prerequisite`
   (earlier→later), and undirected `see-also` edges from metadata See Also **and inline
   wikilinks**, deduped and excluding prerequisite pairs; stage node hrefs derive from the passed
-  course `href`. It also exports `buildQuartzNoteGraph(notes)` for the site-wide Quartz content
-  index: every published note as a `notes/<slug>/` key with its title and note-to-note links (no
-  course/stage/tags), with each unordered relationship stored once on the earlier note
-  (deterministic order tie-break by slug; works for shared and multi-course notes). Add relations
-  via metadata/wikilinks — not a separate edge list — so pages, backlinks, directory, and both
-  graph views stay consistent.
+  course `href`; same-column note edges bow left clear of node labels. It also exports
+  `buildQuartzNoteGraph(notes)` for the site-wide Quartz content index: every published note as a
+  `notes/<slug>/` key with its title and note-to-note links (no course/stage/tags), with each
+  unordered relationship stored once on the earlier note (deterministic order tie-break by slug;
+  works for shared and multi-course notes). Add relations via metadata/wikilinks — not a separate
+  edge list — so pages, backlinks, directory, and both graph views stay consistent.
 - **Graph views:**
   - **All notes graph** (`/notes/graph/`, `#obsidian-graph[data-notes-graph]`) is the site-wide
     Quartz graph of every published note (`publishedNotes` → `/notes/graph-index.json`) rendered
     by `QuartzGraph.astro` + `src/lib/quartz-graph.ts` with full-graph options `depth: -1`,
     `showTags: false`: real note nodes only, clickable PixiJS canvas nodes, drag/pan/zoom,
     labelled fullscreen dialog overlay, and local d3/PixiJS from `/vendor/quartz-graph/`. Notes
-    link to it via `?focus=<slug>#obsidian-graph`; the page shows a focused-note link and keeps
+    link to it via `?focus=<slug>#obsidian-graph`; `quartz-graph.ts` resolves the validated
+    `focus` slug for the canvas, and the page shows a focused-note banner (`View relations ↓`,
+    `Clear focus`), highlights the matching row, and keeps a progressively enhanced filter over
     the complete all-notes `#directory` text list (no course/stage grouping). `#obsidian-graph`
     has a no-JS fallback message; keyboard/no-JS readers use the directory. Legacy
     `#graph`/`#graph-node-*` anchors on this route redirect to the course map on the course page.
     Never put the course map graph, course nodes, or stage nodes on this route.
   - **Course map graph** lives on the course's Study Map page at
     `/courses/algebra-1-extended/#course-map`, rendered by `CourseMapGraph.astro` using
-    `GraphSvg.astro` + page scripts: course/stage/note nodes, stage columns, stage highlight,
-    edge toggles, zoom, hover/focus tracing, deep links `#graph-node-note-<slug>`, and the
-    complete `#course-map-directory` text fallback (no-JS toolbar starts hidden). It is linked
-    from the Study Map, course notes index, and every Stage page; it must not appear in the
-    sidebar or on `/notes/graph/`.
+    `GraphSvg.astro` + page scripts: course/stage/note nodes with study-order numbers, stage
+    columns, stage highlight (keeping incoming prerequisites visible with hover/focus/pin override),
+    edge toggles, zoom, click mode (`Open page` / `Inspect`) with a Node Inspector panel,
+    hover/focus tracing, deep links `#graph-node-note-<slug>`, `Show on map ↑` links, study-progress
+    sync (`kb-study-progress`), and the complete `#course-map-directory` text fallback (no-JS
+    toolbar starts hidden). It is linked from the Study Map, course entries, course notes index,
+    and every Stage page; it must not appear in the sidebar or on `/notes/graph/`.
   - **Local note graph:** each note page embeds the same Quartz component as a depth-1 local
     notes graph inside `#connections`, with an upstream credit line, its no-JS fallback, and
-    Prerequisites / See also / Used later lists as the accessible text relations; the note
-    header links once to its course map node, the focused all-notes graph, and notes search.
+    Prerequisites / See also / Used later / Referenced in lists as the accessible text relations;
+    the note header links to its stage, local graph, practice, Study Map, course map node, focused
+    all-notes graph, and notes search, alongside lazy wikilink hover/focus previews and client-side
+    `Mark as studied` toggles (`kb-study-progress`).
   - Keep course-map `data-graph-*` hooks distinct from Quartz `data-quartz-graph` /
     `data-notes-graph` hooks; validators check both (`npm run validate:notes`,
     `npm run validate`). Do not reintroduce handwritten Obsidian/local SVG graph code.
 - **Search:** `/notes/` is a focused search results page backed by `/notes/search-index.json`
-  built from `notes-search.ts` over `publishedNotes` (plain text, headings, keywords; wikilinks
-  stripped to readable labels; prose-only `snippetText` for readable match snippets).
-  `src/components/SiteRail.astro` (sidebar on every page) starts with top-left note search:
-  `role="search"` form, `#site-search` (`name="q"`) GET to `/notes/`. Without JS the form opens
-  `/notes/?q=...`, where all published notes remain listed as static links; with JS, `/notes/`
-  prefills the input from `?q=` and filters results, and the sidebar shows progressively enhanced
-  suggestions from base-aware `/notes/search-index.json` linking `/notes/<slug>/`. The rail shows
-  exactly one clearly named **All notes graph** link (`/notes/graph/#obsidian-graph`); the course
-  map is not exposed as a site-wide rail entry, and the former Notes library entry and stage
-  filter are removed. Keep search real, keyboard/mobile accessible, no fake controls.
+  built from `notes-search.ts` over `publishedNotes` (plain text, headings, `sections` `{ id,
+  heading }` pairs, keywords; wikilinks stripped to readable labels; prose-only `snippetText` for
+  readable match snippets). `src/components/SiteRail.astro` (sidebar on every page) starts with
+  top-left note search: `role="search"` form, `#site-search` (`name="q"`, `/` shortcut) GET to
+  `/notes/`. Without JS the form opens `/notes/?q=...`, where all published notes remain listed
+  as static links with summaries; with JS, `/notes/` prefills and syncs the URL from `?q=`,
+  filters results with clickable matched section links, and the sidebar shows progressively
+  enhanced suggestions from base-aware `/notes/search-index.json` linking `/notes/<slug>/` plus
+  a link to full results. The rail keeps 3 primary links (`Overview`, `Info`, `Contributing`) and
+  a `Browse` section (`Subjects`, `Courses`, `Notes`, and exactly one clearly named **All notes
+  graph** link to `/notes/graph/#obsidian-graph`); the course map is not exposed as a site-wide
+  rail entry, and the former Notes library entry and stage filter are removed. Keep search real,
+  keyboard/mobile accessible, no fake controls.
 
 ### Math (KaTeX)
 
@@ -291,27 +301,29 @@ directories. Run catalog tests/checks; update docs/Info/changelog for reader-fac
 
 - `src/pages/index.astro`: concise Overview with two peer, catalog-driven columns — no duplicate
   top entry cards or repeated calls to action. **Subjects** (`<SubjectDirectory
-  collapsible={true}>`): native nested `<details>`/`<summary>` for Subject → Field → notes,
-  collapsed by default on home. **Courses** (`<CourseDirectory collapsible={true}>`): subject
-  groups (currently Math) in native `<details>`, collapsed by default, expanding to real
-  `CourseEntry` rows. Each course row is a native `<details>`
-  (`data-persist-key="course-<course-id>"`, `data-collapsible="course"`, closed by default on
-  home and `/courses/`) whose summary shows title + stage/note/language meta and whose body shows
-  scope, one **Study Map** entry to `studyMapHref`, one **All notes** link to `notesHref`, and an
-  ordered `<ol class="course-stage-links">` list of text links to the real standalone
-  `/courses/<course-id>/stage-N/` pages in study order. Never use tables, card stacks, duplicate
-  course/Study Map entries, or embed the complete notes list inside the course row. Each column
-  has exactly one h2 heading (`subjects-title`, `courses-title`) plus a single link to its full
-  directory. Keep non-essential feature descriptions out of the UI.
+  collapsible={true} defaultOpen={true}>`): native nested `<details open>`/`<summary>` for
+  Subject → Field → notes, open by default on home so readers can jump straight to any note.
+  **Courses** (`<CourseDirectory collapsible={true} defaultOpen={true}>`): subject groups
+  (currently Math) in native `<details open>`, expanding to real `CourseEntry` rows. Each course
+  row is a native `<details open>` (`data-persist-key="course-<course-id>"`,
+  `data-collapsible="course"`, `data-default-open="true"` on home and `/courses/`) whose summary
+  shows title + stage/note/language meta and whose body shows scope, one **Study Map** entry to
+  `studyMapHref`, one **All notes** link to `notesHref`, one **Course map graph** link to
+  `graphHref` when present, and an ordered `<ol class="course-stage-links">` list of text links
+  (with right-aligned note counts) to the real standalone `/courses/<course-id>/stage-N/` pages in
+  study order. Never use tables, card stacks, duplicate course/Study Map entries, or embed the
+  complete notes list inside the course row. Each column has exactly one h2 heading
+  (`subjects-title`, `courses-title`) plus a single link to its full directory. Keep non-essential
+  feature descriptions out of the UI.
 - `/subjects/` remains the full open subject→field→note directory (no `<details>`). `/courses/`
-  uses `<CourseDirectory collapsible={true} defaultOpen={true}>`: the Math subject group is a
-  native `<details open>` (collapsible, open by default) containing the same expandable course
-  row(s) as home; `/courses/algebra-1-extended/notes/` lists all course notes by stage (the
-  complete notes list lives there, not inside the course row).
+  uses `<CourseDirectory collapsible={true} defaultOpen={true}>`: the Math subject group and
+  course row(s) are native `<details open>` (collapsible, open by default);
+  `/courses/algebra-1-extended/notes/` lists all course notes by stage with summaries, stage jump
+  links, and checkpoint links (the complete notes list lives there, not inside the course row).
   `src/components/DirectoryPersistence.astro` (on `/` and `/courses/`) persists
-  `details[data-persist-key]` state in localStorage key `kb-home-directory`; saved booleans
-  override HTML defaults, while without JS native `<details>` defaults still apply (home closed;
-  `/courses/` subject open, course closed). Keep summary rows accessible (~40–44px targets,
+  `details[data-persist-key]` state in localStorage key `kb-home-directory` scoped by normalized
+  pathname (`<scope>::<key>`); saved booleans override HTML defaults, while without JS native
+  `<details open>` defaults still apply. Keep summary rows accessible (~40–44px targets,
   keyboard/focus, mobile) and avoid extra cards/buttons/tables.
 - `/notes/` is a simple search results page (no stage disclosures or stage filter): a GET form
   with `name="q"`, a flat results list, and a no-JS fallback that lists all published notes as

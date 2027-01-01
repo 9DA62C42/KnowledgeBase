@@ -11,6 +11,7 @@
     const init = () => {
       const items = document.querySelectorAll('details[data-persist-key]');
       if (!items.length) return;
+      const scope = window.location.pathname.replace(/\/+$/, '') || '/';
       let saved = {};
       try {
         const raw = window.localStorage.getItem(STORAGE_KEY);
@@ -21,15 +22,16 @@
       items.forEach((item) => {
         const key = item.getAttribute('data-persist-key');
         if (!key) return;
-        if (Object.prototype.hasOwnProperty.call(saved, key)) {
-          item.open = Boolean(saved[key]);
+        const scopedKey = `${scope}::${key}`;
+        if (Object.prototype.hasOwnProperty.call(saved, scopedKey)) {
+          item.open = Boolean(saved[scopedKey]);
         }
         item.addEventListener('toggle', () => {
           try {
             let current = {};
             const raw = window.localStorage.getItem(STORAGE_KEY);
             if (raw) current = JSON.parse(raw) || {};
-            current[key] = item.open;
+            current[scopedKey] = item.open;
             window.localStorage.setItem(STORAGE_KEY, JSON.stringify(current));
           } catch (error) {
             // Storage is optional; the native details toggle keeps working.

@@ -64,7 +64,7 @@ const COL_LEFT = (index: number) => 24 + index * 288;
 const COL_WIDTH = 278;
 const HUB_Y = 146;
 const ROW_Y0 = 212;
-const ROW_GAP = 62;
+const ROW_GAP = 66;
 
 export function noteNodeId(slug: string): string {
   return `note-${slug}`;
@@ -168,7 +168,7 @@ export function buildNoteGraph(
       height: height - 120,
     });
 
-    const hubX = left + 18;
+    const hubX = left + 26;
     nodes.push({
       id: stageNodeId(stage.number),
       kind: 'stage',
@@ -180,7 +180,7 @@ export function buildNoteGraph(
       x: hubX,
       y: HUB_Y,
       radius: 13,
-      labelX: hubX + 24,
+      labelX: hubX + 20,
       labelY: HUB_Y,
       labelAnchor: 'start',
     });
@@ -199,8 +199,8 @@ export function buildNoteGraph(
         order: note.order,
         x: hubX,
         y,
-        radius: 7.5,
-        labelX: hubX + 18,
+        radius: 9.5,
+        labelX: hubX + 20,
         labelY: y,
         labelAnchor: 'start',
       });
@@ -266,10 +266,10 @@ export function globalEdgePath(edge: GraphEdge, nodes: GraphNode[]): string | nu
     return `M ${source.x} ${source.y} L ${target.x} ${target.y}`;
   }
 
-  // Same-column note edges bow to the right of the column spine.
+  // Same-column note edges bow into the left gutter so they stay clear of titles.
   if (Math.abs(dx) < 1) {
-    const bend = 34 + Math.abs(edgeOffset(edge));
-    return `M ${source.x} ${source.y} Q ${source.x + bend} ${(source.y + target.y) / 2} ${target.x} ${target.y}`;
+    const bend = 16 + Math.abs(edgeOffset(edge));
+    return `M ${source.x} ${source.y} Q ${source.x - bend} ${(source.y + target.y) / 2} ${target.x} ${target.y}`;
   }
 
   const nx = -dy / distance;

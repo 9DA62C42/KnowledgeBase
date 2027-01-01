@@ -1,10 +1,44 @@
 ---
 import { withBase } from '../lib/site';
-import { contributingNavItem, getActiveNavItem, primaryNavItems } from '../lib/nav';
+import {
+  COURSES_ROUTE,
+  NOTES_ROUTE,
+  SUBJECTS_ROUTE,
+  contributingNavItem,
+  getActiveNavItem,
+  isCoursesRoute,
+  isNotesRoute,
+  isSubjectsRoute,
+  normalizeRoute,
+  primaryNavItems,
+} from '../lib/nav';
 
+const route = normalizeRoute(Astro.url.pathname, import.meta.env.BASE_URL);
 const activeNav = getActiveNavItem(Astro.url.pathname, import.meta.env.BASE_URL);
 const notesSearchIndexUrl = withBase('/notes/search-index.json');
-const notesUrl = withBase('/notes/');
+const notesUrl = withBase(NOTES_ROUTE);
+const browseLinks = [
+  {
+    label: 'Subjects',
+    href: withBase(SUBJECTS_ROUTE),
+    active: isSubjectsRoute(route),
+  },
+  {
+    label: 'Courses',
+    href: withBase(COURSES_ROUTE),
+    active: isCoursesRoute(route),
+  },
+  {
+    label: 'Notes',
+    href: withBase(NOTES_ROUTE),
+    active: route === NOTES_ROUTE || (isNotesRoute(route) && !route.startsWith('/notes/graph/')),
+  },
+  {
+    label: 'All notes graph',
+    href: `${withBase('/notes/graph/')}#obsidian-graph`,
+    active: route.startsWith('/notes/graph/'),
+  },
+];
 ---
 
 <aside class="rail" aria-label="Sidebar">
@@ -27,9 +61,10 @@ const notesUrl = withBase('/notes/');
         class="rail-search-input"
         type="search"
         name="q"
-        placeholder="Search notes"
+        placeholder="Search notes (/)"
         autocomplete="off"
         spellcheck="false"
+        aria-keyshortcuts="/"
         aria-controls="site-search-results"
         aria-describedby="site-search-status"
       />
@@ -102,14 +137,21 @@ const notesUrl = withBase('/notes/');
     </ul>
   </nav>
 
-  <nav class="rail-browse" aria-label="Graph">
-    <p class="rail-browse-label">Graph</p>
+  <nav class="rail-browse" aria-label="Browse">
+    <p class="rail-browse-label">Browse</p>
     <ul class="rail-browse-list">
-      <li>
-        <a class="rail-browse-link" href={`${withBase('/notes/graph/')}#obsidian-graph`}>
-          All notes graph
-        </a>
-      </li>
+      {
+        browseLinks.map((item) => (
+          <li>
+            <a
+              class:list={['rail-browse-link', item.active && 'rail-browse-link--active']}
+              href={item.href}
+            >
+              {item.label}
+            </a>
+          </li>
+        ))
+      }
     </ul>
   </nav>
 </aside>
@@ -228,11 +270,17 @@ const notesUrl = withBase('/notes/');
     text-underline-offset: 0.14em;
   }
 
+  .rail-search-results :global(.rail-search-result--all) {
+    color: var(--link);
+    font-weight: 600;
+  }
+
   .rail-search-results :global(.rail-search-result-meta) {
     flex: none;
     color: var(--ink-soft);
     font-family: var(--font-mono);
     font-size: 0.68rem;
+    white-space: nowrap;
   }
 
   .rail-search-results :global(.rail-search-empty) {
@@ -283,6 +331,11 @@ const notesUrl = withBase('/notes/');
     color: var(--ink);
     text-decoration: underline;
     text-underline-offset: 0.16em;
+  }
+
+  .rail-browse-link--active {
+    color: var(--ink);
+    font-weight: 600;
   }
 
   @media (max-width: 899px) {
@@ -411,7 +464,7 @@ const notesUrl = withBase('/notes/');
         return;
       }
       const tokens = query.split(' ').filter(Boolean);
-      const matches = entries
+      const allMatches = entries
         .map((entry) => {
           const title = entry.title.toLowerCase();
           const keywordText = entry.keywords.join(' ').toLowerCase();
@@ -429,14 +482,17 @@ const notesUrl = withBase('/notes/');
             if (text.includes(token)) score += 1;
           }
           if (title.includes(query)) score += 18;
+          if (keywordText.includes(query)) score += 10;
+          if (headingText.includes(query)) score += 6;
+          if (summary.includes(query)) score += 4;
           return { entry, score };
         })
         .filter((match): match is { entry: SearchEntry; score: number } => Boolean(match))
-        .sort((a, b) => b.score - a.score || a.entry.order - b.entry.order)
-        .slice(0, 6);
+        .sort((a, b) => b.score - a.score || a.entry.order - b.entry.order);
+      const matches = allMatches.slice(0, 6);
 
       results.replaceChildren();
-      if (matches.length === 0) {
+      if (allMatches.length === 0) {
         const empty = document.createElement('li');
         empty.className = 'rail-search-empty';
         empty.textContent = `No notes match “${rawQuery}”.`;
@@ -452,14 +508,24 @@ const notesUrl = withBase('/notes/');
           title.textContent = entry.title;
           const meta = document.createElement('span');
           meta.className = 'rail-search-result-meta';
-          meta.textContent = `Stage ${entry.stage}`;
+          meta.textContent = `S${entry.stage} · #${entry.order}`;
           link.append(title, meta);
           item.append(link);
           results.append(item);
         }
+        const allItem = document.createElement('li');
+        const allLink = document.createElement('a');
+        allLink.className = 'rail-search-result rail-search-result--all';
+        allLink.href = `${notesUrl}?q=${encodeURIComponent(rawQuery)}`;
+        allLink.textContent =
+          allMatches.length > 6
+            ? `View all ${allMatches.length} results →`
+            : 'Open full search →';
+        allItem.append(allLink);
+        results.append(allItem);
         if (status) {
-          status.textContent = `${matches.length} matching ${
-            matches.length === 1 ? 'note' : 'notes'
+          status.textContent = `${allMatches.length} matching ${
+            allMatches.length === 1 ? 'note' : 'notes'
           } for “${rawQuery}”. Press Enter to see all results.`;
         }
       }
@@ -520,6 +586,24 @@ const notesUrl = withBase('/notes/');
     form?.addEventListener('submit', () => {
       // Let the native GET form open /notes/?q=...; close suggestions first.
       closeResults();
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (input) {
+        event.preventDefault();
+        input.focus();
+        input.select();
+      }
     });
     document.addEventListener('click', (event) => {
       if (!root.contains(event.target as Node)) {

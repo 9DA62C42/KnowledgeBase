@@ -9,14 +9,14 @@ interface Props {
   headingLevel?: 2 | 3;
   /** Render native <details>/<summary> subject disclosures. */
   collapsible?: boolean;
-  /** Open the disclosures by default (the full /courses/ directory); home stays closed. */
+  /** Open the disclosures by default so courses and stages are immediately reachable. */
   defaultOpen?: boolean;
 }
 
 const {
   headingLevel = 3,
   collapsible = false,
-  defaultOpen = false,
+  defaultOpen = true,
 } = Astro.props;
 
 const groups: { subject: Subject; courses: CourseView[] }[] = [];
@@ -68,7 +68,7 @@ function subjectNoteCount(courses: CourseView[]): number {
               <ul class="course-list">
                 {group.courses.map((view) => (
                   <li>
-                    <CourseEntry view={view} titleLevel={3} />
+                    <CourseEntry view={view} titleLevel={3} defaultOpen={defaultOpen} />
                   </li>
                 ))}
               </ul>

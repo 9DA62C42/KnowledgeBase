@@ -396,8 +396,12 @@ function checkCollapsibleSubjectDirectory(where, fragment) {
     errors.push(`${where}: subject tree should use native <details> disclosures.`);
   }
   for (const detail of allDetails) {
-    if (hasOpenAttribute(detail.attrs)) {
-      errors.push(`${where}: collapsible homepage entries must start collapsed (found open <details>).`);
+    if (!hasOpenAttribute(detail.attrs)) {
+      errors.push(`${where}: collapsible homepage entries must start open (missing open attribute on <details>).`);
+      break;
+    }
+    if (attrValue(detail.attrs, 'data-default-open') !== 'true') {
+      errors.push(`${where}: collapsible homepage entries should declare data-default-open="true".`);
       break;
     }
   }
@@ -454,8 +458,11 @@ function checkCollapsibleSubjectDirectory(where, fragment) {
         errors.push(`${where}: missing collapsible field disclosure data-persist-key="${fieldKey}".`);
         continue;
       }
-      if (hasOpenAttribute(fieldDetail.attrs)) {
-        errors.push(`${where}: field "${field.name}" should start collapsed.`);
+      if (!hasOpenAttribute(fieldDetail.attrs)) {
+        errors.push(`${where}: field "${field.name}" should start open.`);
+      }
+      if (attrValue(fieldDetail.attrs, 'data-default-open') !== 'true') {
+        errors.push(`${where}: field "${field.name}" should declare data-default-open="true".`);
       }
       if (attrValue(fieldDetail.attrs, 'data-field') !== field.id) {
         errors.push(`${where}: field disclosure "${fieldKey}" needs data-field="${field.id}".`);
@@ -597,6 +604,7 @@ function checkCourseActions(where, fragment, view) {
   for (const [label, target] of [
     ['Study Map', course.studyMapHref],
     ['course notes', course.notesHref],
+    ['course map graph', course.graphHref],
   ]) {
     if (!target) continue;
     if (!hrefs.includes(withBasePath(target))) {
@@ -642,11 +650,11 @@ function checkCourseActions(where, fragment, view) {
     errors.push(`${where}: missing expandable course disclosure data-persist-key="${disclosureKey}".`);
     return;
   }
-  if (hasOpenAttribute(disclosure[1])) {
-    errors.push(`${where}: course "${course.id}" disclosure should start collapsed.`);
+  if (!hasOpenAttribute(disclosure[1])) {
+    errors.push(`${where}: course "${course.id}" disclosure should start open.`);
   }
-  if (attrValue(disclosure[1], 'data-default-open') !== 'false') {
-    errors.push(`${where}: course "${course.id}" should declare data-default-open="false".`);
+  if (attrValue(disclosure[1], 'data-default-open') !== 'true') {
+    errors.push(`${where}: course "${course.id}" should declare data-default-open="true".`);
   }
   if (attrValue(disclosure[1], 'data-collapsible') !== 'course') {
     errors.push(`${where}: course "${course.id}" needs data-collapsible="course".`);
@@ -818,7 +826,7 @@ if (!home) {
         errors.push(`dist/index.html: course card "${view.course.id}" should link to, not embed, the full course notes.`);
       }
     }
-    // Collapsible courses: closed by default, one disclosure per subject.
+    // Collapsible courses: open by default, one disclosure per subject.
     const courseSubjectIds = [
       ...new Set(courseDirectory.map((view) => view.subject.id)),
     ];
@@ -834,8 +842,11 @@ if (!home) {
         );
         continue;
       }
-      if (hasOpenAttribute(detail.attrs)) {
-        errors.push(`dist/index.html: courses disclosure "courses-${subjectId}" should start collapsed.`);
+      if (!hasOpenAttribute(detail.attrs)) {
+        errors.push(`dist/index.html: courses disclosure "courses-${subjectId}" should start open.`);
+      }
+      if (attrValue(detail.attrs, 'data-default-open') !== 'true') {
+        errors.push(`dist/index.html: courses disclosure "courses-${subjectId}" should declare data-default-open="true".`);
       }
       if (attrValue(detail.attrs, 'data-subject') !== subjectId) {
         errors.push(`dist/index.html: courses disclosure needs data-subject="${subjectId}".`);

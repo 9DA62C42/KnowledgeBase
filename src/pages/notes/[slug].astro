@@ -12,7 +12,9 @@ import {
   COURSE_ROUTE,
   NOTES_GRAPH_ROUTE,
   NOTES_ROUTE,
+  NOTES_SEARCH_INDEX_ROUTE,
   NOTE_SOURCE_STATEMENT,
+  getBacklinkMentions,
   getConnections,
   noteHref,
   notesForStage,
@@ -38,13 +40,19 @@ const { note } = Astro.props;
 const stage = courseStages.find((item) => item.number === note.stage);
 const stageLabel = noteStages.find((item) => item.number === note.stage)?.focus ?? `Stage ${note.stage}`;
 const connections = getConnections(note.slug);
+const backlinkMentions = getBacklinkMentions(note.slug);
 const stageNotes = notesForStage(note.stage);
 const indexInStage = stageNotes.findIndex((item) => item.slug === note.slug);
+const isLastInStage = indexInStage === stageNotes.length - 1;
 const previousNote = algebra1eNotes.find((item) => item.order === note.order - 1);
 const nextNote = algebra1eNotes.find((item) => item.order === note.order + 1);
 const plainSummary = toPlainText(note.summary);
 const courseMapHref = withBase(`${COURSE_ROUTE}#graph-node-${noteNodeId(note.slug)}`);
 const allNotesGraphHref = withBase(`${NOTES_GRAPH_ROUTE}?focus=${note.slug}#obsidian-graph`);
+const stageCheckpointHref = withBase(`${stageHref(note.stage)}#checkpoint-${note.stage}`);
+const nextStageHref = note.stage < algebraOneExtended.stageCount ? withBase(stageHref(note.stage + 1)) : null;
+const searchIndexUrl = withBase(NOTES_SEARCH_INDEX_ROUTE);
+const notesBaseUrl = withBase(NOTES_ROUTE);
 ---
 
 <BaseLayout
@@ -57,19 +65,34 @@ const allNotesGraphHref = withBase(`${NOTES_GRAPH_ROUTE}?focus=${note.slug}#obsi
     <span class="crumb-divider" aria-hidden="true">/</span>
     <a href={withBase(COURSE_ROUTE)}>{algebraOneExtended.title}</a>
     <span class="crumb-divider" aria-hidden="true">/</span>
+    <a href={withBase(stageHref(note.stage))}>Stage {note.stage}</a>
+    <span class="crumb-divider" aria-hidden="true">/</span>
     <span aria-current="page">{note.title}</span>
   </nav>
 
   <header class="page-head note-head math-scope">
-    <p class="note-kicker">
-      Algebra 1/Extended · Stage {note.stage} · Note {note.order} of {algebra1eNotes.length}
-    </p>
+    <div class="note-kicker-row">
+      <p class="note-kicker">
+        Algebra 1/Extended · Stage {note.stage} · Note {note.order} of {algebra1eNotes.length}
+      </p>
+      <button
+        type="button"
+        class="study-done-btn"
+        data-study-toggle={note.slug}
+        aria-pressed="false"
+        hidden
+      >
+        Mark as studied
+      </button>
+    </div>
     <h1>{note.title}</h1>
     <div class="lede note-lede">
       <Fragment set:html={renderNoteText(note.summary, note.slug)} />
     </div>
     <nav class="text-links note-top-links" aria-label="Graph and note shortcuts">
       <a href="#connections">Local graph ↓</a>
+      <a href="#practice">Practice ↓</a>
+      <a href={withBase(`${COURSE_ROUTE}#study-map`)}>Study Map</a>
       <a href={courseMapHref}>Course map graph →</a>
       <a href={allNotesGraphHref}>All notes graph →</a>
       <a href={withBase(NOTES_ROUTE)}>Notes search</a>
@@ -101,6 +124,21 @@ const allNotesGraphHref = withBase(`${NOTES_GRAPH_ROUTE}?focus=${note.slug}#obsi
           }
         </dd>
       </div>
+      {
+        connections.unlocks.length > 0 && (
+          <div>
+            <dt>Used later in</dt>
+            <dd>
+              {connections.unlocks.map((item, index) => (
+                <>
+                  {index > 0 && <span aria-hidden="true">, </span>}
+                  <a href={withBase(noteHref(item.slug))}>{item.title}</a>
+                </>
+              ))}
+            </dd>
+          </div>
+        )
+      }
       <div>
         <dt>Reading time</dt>
         <dd>About {readingMinutes(note)} minutes · {note.sections.length} sections</dd>
@@ -108,7 +146,7 @@ const allNotesGraphHref = withBase(`${NOTES_GRAPH_ROUTE}?focus=${note.slug}#obsi
     </dl>
   </header>
 
-  <nav class="note-toc math-scope" aria-labelledby="note-toc-title">
+  <nav id="note-toc" class="note-toc math-scope" aria-labelledby="note-toc-title">
     <div class="toc-head">
       <h2 id="note-toc-title">On this page</h2>
       <span class="toc-meta">Note {note.order} · {note.sections.length} sections</span>
@@ -128,28 +166,78 @@ const allNotesGraphHref = withBase(`${NOTES_GRAPH_ROUTE}?focus=${note.slug}#obsi
       <li><a href="#connections">Local graph and related notes</a></li>
       <li><a href="#source">Source and license</a></li>
     </ol>
+    <div class="stage-strip" role="navigation" aria-label={`Stage ${note.stage} notes sequence`}>
+      <span class="stage-strip-label">Stage {note.stage}:</span>
+      <div class="stage-strip-links">
+        {
+          stageNotes.map((item, idx) => (
+            <>
+              {idx > 0 && <span class="stage-strip-sep" aria-hidden="true">·</span>}
+              {item.slug === note.slug ? (
+                <span class="stage-strip-current" data-stage-strip-slug={item.slug}>
+                  {item.order}. {item.title}
+                </span>
+              ) : (
+                <a
+                  class="stage-strip-link"
+                  href={withBase(noteHref(item.slug))}
+                  data-stage-strip-slug={item.slug}
+                >
+                  {item.order}. {item.title}
+                </a>
+              )}
+            </>
+          ))
+        }
+        <span class="stage-strip-sep" aria-hidden="true">·</span>
+        <a class="stage-strip-checkpoint" href={stageCheckpointHref}>
+          Checkpoint {note.stage}
+        </a>
+      </div>
+    </div>
   </nav>
 
-  <article class="note-body math-scope">
+  <article
+    class="note-body math-scope"
+    data-wikilink-preview-host
+    data-index-url={searchIndexUrl}
+    data-notes-base={notesBaseUrl}
+  >
     {
-      note.sections.map((section) => (
-        <section id={section.id} aria-labelledby={`${section.id}-heading`}>
-          <h2 id={`${section.id}-heading`}>
-            <Fragment set:html={renderNoteInline(section.heading, note.slug)} />
-          </h2>
-          {section.blocks.map((block) => (
-            <NoteBlocks block={block} slug={note.slug} />
-          ))}
-        </section>
-      ))
+      note.sections.map((section) => {
+        const plainHeading = toPlainText(section.heading);
+        return (
+          <section id={section.id} aria-labelledby={`${section.id}-heading`}>
+            <div class="note-section-head">
+              <h2 id={`${section.id}-heading`}>
+                <Fragment set:html={renderNoteInline(section.heading, note.slug)} />
+                <a
+                  class="section-anchor"
+                  href={`#${section.id}`}
+                  aria-label={`Direct link to section: ${plainHeading}`}
+                >
+                  #
+                </a>
+              </h2>
+              <a class="back-to-toc" href="#note-toc">↑ Contents</a>
+            </div>
+            {section.blocks.map((block) => (
+              <NoteBlocks block={block} slug={note.slug} />
+            ))}
+          </section>
+        );
+      })
     }
   </article>
 
   <section id="practice" class="math-scope" aria-labelledby="practice-heading">
-    <h2 id="practice-heading">Practice</h2>
+    <div class="note-section-head">
+      <h2 id="practice-heading">Practice</h2>
+      <a class="back-to-toc" href="#note-toc">↑ Contents</a>
+    </div>
     <p>
-      Work each exercise with paper and pencil first, then open the answer to compare your method
-      and final result.
+      Work each exercise with paper and pencil first, then open the hint if needed and compare your
+      method with the worked answer.
     </p>
     <ol class="practice-list">
       {
@@ -159,10 +247,12 @@ const allNotesGraphHref = withBase(`${NOTES_GRAPH_ROUTE}?focus=${note.slug}#obsi
               <Fragment set:html={renderNoteText(exercise.prompt, note.slug)} />
             </div>
             {exercise.hint && (
-              <div class="practice-hint">
-                <span class="practice-label">Hint</span>
-                <Fragment set:html={renderNoteText(exercise.hint, note.slug)} />
-              </div>
+              <details class="practice-hint">
+                <summary>Show hint</summary>
+                <div class="practice-hint-body">
+                  <Fragment set:html={renderNoteText(exercise.hint, note.slug)} />
+                </div>
+              </details>
             )}
             <details class="practice-answer">
               <summary>Show answer</summary>
@@ -178,7 +268,10 @@ const allNotesGraphHref = withBase(`${NOTES_GRAPH_ROUTE}?focus=${note.slug}#obsi
   </section>
 
   <section id="takeaways" class="math-scope" aria-labelledby="takeaways-heading">
-    <h2 id="takeaways-heading">Key takeaways</h2>
+    <div class="note-section-head">
+      <h2 id="takeaways-heading">Key takeaways</h2>
+      <a class="back-to-toc" href="#note-toc">↑ Contents</a>
+    </div>
     <ul class="takeaway-list">
       {
         note.takeaways.map((item) => (
@@ -191,8 +284,9 @@ const allNotesGraphHref = withBase(`${NOTES_GRAPH_ROUTE}?focus=${note.slug}#obsi
   </section>
 
   <section id="connections" class="math-scope" aria-labelledby="connections-heading">
-    <div class="section-heading-row">
+    <div class="note-section-head section-heading-row">
       <h2 id="connections-heading">Local graph and related notes</h2>
+      <a class="back-to-toc" href="#note-toc">↑ Contents</a>
     </div>
     <figure class="local-graph-figure">
       <QuartzGraph
@@ -249,8 +343,31 @@ const allNotesGraphHref = withBase(`${NOTES_GRAPH_ROUTE}?focus=${note.slug}#obsi
               {connections.unlocks.map((item) => (
                 <li>
                   <a href={withBase(noteHref(item.slug))}>{item.title}</a>
+                  <span class="relation-note">{toPlainText(item.summary)}</span>
                 </li>
               ))}
+            </ul>
+          </div>
+        )
+      }
+      {
+        backlinkMentions.length > 0 && (
+          <div class="relation-group">
+            <h3>Referenced in</h3>
+            <ul>
+              {backlinkMentions.map((mention) => {
+                const targetHref = mention.sectionId
+                  ? `${withBase(noteHref(mention.note.slug))}#${mention.sectionId}`
+                  : withBase(noteHref(mention.note.slug));
+                return (
+                  <li>
+                    <a href={targetHref}>
+                      {mention.note.title}
+                      {mention.sectionHeading ? ` — ${mention.sectionHeading}` : ''}
+                    </a>
+                  </li>
+                );
+              })}
             </ul>
           </div>
         )
@@ -272,6 +389,37 @@ const allNotesGraphHref = withBase(`${NOTES_GRAPH_ROUTE}?focus=${note.slug}#obsi
       the <a href={withBase('/info/license/')}>license page</a> for scope and attribution details.
     </p>
   </section>
+
+  {
+    isLastInStage && (
+      <div class="stage-complete-bar math-scope">
+        <p>
+          End of Stage {note.stage} notes.{' '}
+          <a class="stage-complete-link" href={stageCheckpointHref}>
+            Take Stage {note.stage} Checkpoint →
+          </a>
+          {nextStageHref && (
+            <>
+              {' · '}
+              <a href={nextStageHref}>Stage {note.stage + 1} overview</a>
+            </>
+          )}
+        </p>
+      </div>
+    )
+  }
+
+  <div class="note-study-footer math-scope">
+    <button
+      type="button"
+      class="study-done-btn"
+      data-study-toggle={note.slug}
+      aria-pressed="false"
+      hidden
+    >
+      Mark as studied
+    </button>
+  </div>
 
   <nav class="note-pager math-scope" aria-label="Note navigation">
     {
@@ -295,7 +443,184 @@ const allNotesGraphHref = withBase(`${NOTES_GRAPH_ROUTE}?focus=${note.slug}#obsi
       )
     }
   </nav>
+
+  <div class="wikilink-preview" data-wikilink-preview role="tooltip" hidden></div>
 </BaseLayout>
+
+<script>
+  const PROGRESS_KEY = 'kb-study-progress';
+
+  const readProgress = (): Record<string, boolean> => {
+    try {
+      const raw = window.localStorage.getItem(PROGRESS_KEY);
+      if (!raw) return {};
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === 'object' ? (parsed as Record<string, boolean>) : {};
+    } catch {
+      return {};
+    }
+  };
+
+  const writeProgress = (next: Record<string, boolean>) => {
+    try {
+      window.localStorage.setItem(PROGRESS_KEY, JSON.stringify(next));
+    } catch {
+      // Optional enhancement.
+    }
+  };
+
+  const toggleButtons = Array.from(
+    document.querySelectorAll<HTMLButtonElement>('[data-study-toggle]'),
+  );
+  const stripItems = Array.from(
+    document.querySelectorAll<HTMLElement>('[data-stage-strip-slug]'),
+  );
+
+  const syncStudiedUI = (progress: Record<string, boolean>) => {
+    for (const button of toggleButtons) {
+      const slug = button.dataset.studyToggle ?? '';
+      const studied = Boolean(progress[slug]);
+      button.hidden = false;
+      button.setAttribute('aria-pressed', String(studied));
+      button.classList.toggle('is-studied', studied);
+      button.textContent = studied ? '✓ Studied' : 'Mark as studied';
+    }
+    for (const item of stripItems) {
+      const slug = item.dataset.stageStripSlug ?? '';
+      const studied = Boolean(progress[slug]);
+      item.classList.toggle('is-studied', studied);
+    }
+  };
+
+  if (toggleButtons.length > 0) {
+    let progress = readProgress();
+    syncStudiedUI(progress);
+    for (const button of toggleButtons) {
+      button.addEventListener('click', () => {
+        const slug = button.dataset.studyToggle ?? '';
+        if (!slug) return;
+        progress = readProgress();
+        if (progress[slug]) delete progress[slug];
+        else progress[slug] = true;
+        writeProgress(progress);
+        syncStudiedUI(progress);
+      });
+    }
+  }
+
+  // Lightweight wikilink preview card on hover (pointer-fine) or keyboard focus.
+  const previewHost = document.querySelector<HTMLElement>('[data-wikilink-preview-host]');
+  const previewCard = document.querySelector<HTMLElement>('[data-wikilink-preview]');
+
+  if (previewHost && previewCard) {
+    interface PreviewSection {
+      id: string;
+      heading: string;
+    }
+    interface PreviewEntry {
+      slug: string;
+      title: string;
+      stage: number;
+      order: number;
+      summary: string;
+      sections?: PreviewSection[];
+    }
+
+    const indexUrl = previewHost.dataset.indexUrl ?? '';
+    const wikilinks = Array.from(previewHost.querySelectorAll<HTMLAnchorElement>('a.wikilink'));
+    const pointerFine = window.matchMedia?.('(hover: hover) and (pointer: fine)').matches ?? false;
+    let bySlug: Map<string, PreviewEntry> | null = null;
+    let loading: Promise<void> | null = null;
+    let activeLink: HTMLAnchorElement | null = null;
+
+    const ensureIndex = (): Promise<void> => {
+      if (bySlug || !indexUrl) return Promise.resolve();
+      if (!loading) {
+        loading = fetch(indexUrl, { headers: { Accept: 'application/json' } })
+          .then(async (response) => {
+            if (!response.ok) return;
+            const data: unknown = await response.json();
+            if (!Array.isArray(data)) return;
+            bySlug = new Map((data as PreviewEntry[]).map((item) => [item.slug, item]));
+          })
+          .catch(() => {
+            // Silent fallback to the native title attribute.
+          });
+      }
+      return loading;
+    };
+
+    const hidePreview = () => {
+      activeLink = null;
+      previewCard.hidden = true;
+    };
+
+    const positionPreview = (anchor: HTMLAnchorElement) => {
+      const rect = anchor.getBoundingClientRect();
+      const cardRect = previewCard.getBoundingClientRect();
+      const margin = 12;
+      let top = rect.bottom + 8;
+      if (top + cardRect.height > window.innerHeight - margin) {
+        top = rect.top - cardRect.height - 8;
+      }
+      top = Math.max(margin, Math.min(window.innerHeight - cardRect.height - margin, top));
+      let left = rect.left;
+      if (left + cardRect.width > window.innerWidth - margin) {
+        left = window.innerWidth - cardRect.width - margin;
+      }
+      left = Math.max(margin, left);
+      previewCard.style.top = `${top.toFixed(0)}px`;
+      previewCard.style.left = `${left.toFixed(0)}px`;
+    };
+
+    const showPreview = async (anchor: HTMLAnchorElement) => {
+      activeLink = anchor;
+      await ensureIndex();
+      if (activeLink !== anchor || !bySlug) return;
+      const targetSlug = anchor.dataset.wikilinkTarget ?? '';
+      const targetSectionId = anchor.dataset.wikilinkSection ?? '';
+      const entry = bySlug.get(targetSlug);
+      if (!entry) return;
+      const meta = document.createElement('span');
+      meta.className = 'wikilink-preview-meta';
+      meta.textContent = `Stage ${entry.stage} · Note ${entry.order}`;
+      const title = document.createElement('span');
+      title.className = 'wikilink-preview-title';
+      title.textContent = entry.title;
+      const children: Node[] = [meta, title];
+      if (targetSectionId) {
+        const section = entry.sections?.find((item) => item.id === targetSectionId);
+        if (section) {
+          const secEl = document.createElement('span');
+          secEl.className = 'wikilink-preview-section';
+          secEl.textContent = `§ ${section.heading}`;
+          children.push(secEl);
+        }
+      }
+      const summary = document.createElement('p');
+      summary.className = 'wikilink-preview-summary';
+      summary.textContent = entry.summary;
+      children.push(summary);
+      previewCard.replaceChildren(...children);
+      previewCard.hidden = false;
+      positionPreview(anchor);
+    };
+
+    for (const link of wikilinks) {
+      if (pointerFine) {
+        link.addEventListener('mouseenter', () => void showPreview(link));
+        link.addEventListener('mouseleave', hidePreview);
+      }
+      link.addEventListener('focus', () => void showPreview(link));
+      link.addEventListener('blur', hidePreview);
+      link.addEventListener('click', hidePreview);
+    }
+    window.addEventListener('scroll', hidePreview, { passive: true });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') hidePreview();
+    });
+  }
+</script>
 
 <style>
   .math-scope {
@@ -336,8 +661,17 @@ const allNotesGraphHref = withBase(`${NOTES_GRAPH_ROUTE}?focus=${note.slug}#obsi
     color: var(--line-strong);
   }
 
+  .note-kicker-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem 1rem;
+    margin-bottom: 0.45rem;
+  }
+
   .note-kicker {
-    margin: 0 0 0.45rem;
+    margin: 0;
     color: var(--subject);
     font-family: var(--font-sans);
     font-size: 0.78rem;
@@ -359,10 +693,10 @@ const allNotesGraphHref = withBase(`${NOTES_GRAPH_ROUTE}?focus=${note.slug}#obsi
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.15rem 1.35rem;
+    gap: 0.15rem 1.25rem;
     margin: 0.85rem 0 0;
     font-family: var(--font-sans);
-    font-size: 0.9rem;
+    font-size: 0.89rem;
     font-weight: 600;
   }
 
@@ -407,7 +741,7 @@ const allNotesGraphHref = withBase(`${NOTES_GRAPH_ROUTE}?focus=${note.slug}#obsi
 
   .note-toc {
     margin-top: 1.5rem;
-    padding: 0.8rem 0 0.35rem;
+    padding: 0.8rem 0 0.55rem;
     border-top: 1px solid var(--line);
     border-bottom: 1px solid var(--line);
   }
@@ -480,6 +814,51 @@ const allNotesGraphHref = withBase(`${NOTES_GRAPH_ROUTE}?focus=${note.slug}#obsi
     text-decoration-color: currentColor;
   }
 
+  .stage-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.6rem;
+    margin-top: 0.75rem;
+    padding-top: 0.65rem;
+    border-top: 1px solid var(--line);
+    font-family: var(--font-sans);
+    font-size: 0.82rem;
+    line-height: 1.55;
+  }
+
+  .stage-strip-label {
+    color: var(--subject);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .stage-strip-links {
+    display: inline;
+    color: var(--ink-soft);
+  }
+
+  .stage-strip-sep {
+    margin-inline: 0.35rem;
+    color: var(--line-strong);
+  }
+
+  .stage-strip-current {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .stage-strip-link.is-studied::after,
+  .stage-strip-current.is-studied::after {
+    content: ' ✓';
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  .stage-strip-checkpoint {
+    font-weight: 600;
+  }
+
   .note-body {
     margin-top: clamp(1.8rem, 4vw, 2.4rem);
   }
@@ -496,8 +875,52 @@ const allNotesGraphHref = withBase(`${NOTES_GRAPH_ROUTE}?focus=${note.slug}#obsi
     border-top: 0;
   }
 
-  .note-body > section > h2 {
-    margin-bottom: 0.9rem;
+  .note-section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.2rem 1rem;
+    margin-bottom: 0.85rem;
+  }
+
+  .note-section-head h2 {
+    margin: 0;
+  }
+
+  .section-anchor {
+    margin-left: 0.35rem;
+    color: var(--ink-faint);
+    font-family: var(--font-sans);
+    font-size: 0.82em;
+    font-weight: 400;
+    text-decoration: none;
+    opacity: 0.45;
+  }
+
+  .section-anchor:hover,
+  .section-anchor:focus-visible {
+    color: var(--link);
+    opacity: 1;
+    text-decoration: underline;
+  }
+
+  .back-to-toc {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    color: var(--ink-soft);
+    font-family: var(--font-sans);
+    font-size: 0.78rem;
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .back-to-toc:hover {
+    color: var(--link);
+    text-decoration: underline;
+    text-underline-offset: 0.16em;
   }
 
   .section-heading-row {
@@ -534,6 +957,7 @@ const allNotesGraphHref = withBase(`${NOTES_GRAPH_ROUTE}?focus=${note.slug}#obsi
   }
 
   .practice-prompt :global(a.wikilink),
+  .practice-hint-body :global(a.wikilink),
   .practice-answer-body :global(a.wikilink),
   .takeaway-list :global(a.wikilink) {
     color: var(--link);
@@ -541,39 +965,14 @@ const allNotesGraphHref = withBase(`${NOTES_GRAPH_ROUTE}?focus=${note.slug}#obsi
     text-underline-offset: 0.16em;
   }
 
-  .practice-hint {
-    margin: 0.15rem 0 0.55rem;
-    padding: 0.35rem 0 0.35rem 0.8rem;
-    border-left: 2px solid var(--line-strong);
-    font-size: 0.95rem;
-  }
-
-  .practice-hint :global(p) {
-    display: inline;
-    margin: 0;
-  }
-
-  .practice-label {
-    margin: 0 0 0.3rem;
-    color: var(--ink-soft);
-    font-family: var(--font-sans);
-    font-size: 0.7rem;
-    font-weight: 700;
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
-  }
-
-  .practice-hint .practice-label {
-    display: block;
-    margin-bottom: 0.1rem;
-  }
-
+  .practice-hint,
   .practice-answer {
     margin-top: 0.35rem;
-    padding: 0.3rem 0 0.1rem;
+    padding: 0.15rem 0 0.1rem;
     border-top: 1px solid var(--line);
   }
 
+  .practice-hint summary,
   .practice-answer summary {
     display: inline-flex;
     align-items: center;
@@ -585,13 +984,42 @@ const allNotesGraphHref = withBase(`${NOTES_GRAPH_ROUTE}?focus=${note.slug}#obsi
     font-weight: 600;
   }
 
+  .practice-hint summary {
+    color: var(--ink-soft);
+    font-weight: 500;
+  }
+
+  .practice-hint summary:hover,
   .practice-answer summary:hover {
+    color: var(--link);
     text-decoration: underline;
     text-underline-offset: 0.16em;
   }
 
+  .practice-hint[open] summary,
   .practice-answer[open] summary {
     margin-bottom: 0.25rem;
+  }
+
+  .practice-hint-body {
+    margin: 0 0 0.35rem;
+    padding: 0.25rem 0 0.25rem 0.8rem;
+    border-left: 2px solid var(--line-strong);
+    font-size: 0.95rem;
+  }
+
+  .practice-hint-body :global(p:last-child) {
+    margin-bottom: 0;
+  }
+
+  .practice-label {
+    margin: 0 0 0.3rem;
+    color: var(--ink-soft);
+    font-family: var(--font-sans);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
   }
 
   .practice-answer-body :global(p:last-child) {
@@ -666,12 +1094,33 @@ const allNotesGraphHref = withBase(`${NOTES_GRAPH_ROUTE}?focus=${note.slug}#obsi
     font-size: 0.92rem;
   }
 
+  .stage-complete-bar {
+    margin-top: 1.4rem;
+    padding: 0.75rem 0.95rem;
+    border-left: 3px solid var(--subject);
+    background: var(--surface-muted);
+    font-family: var(--font-sans);
+    font-size: 0.92rem;
+  }
+
+  .stage-complete-bar p {
+    margin: 0;
+  }
+
+  .stage-complete-link {
+    font-weight: 600;
+  }
+
+  .note-study-footer {
+    margin-top: 1.2rem;
+  }
+
   .note-pager {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
     gap: 0.35rem 1.5rem;
-    margin-top: 1.6rem;
+    margin-top: 1rem;
     margin-bottom: 0.5rem;
     padding-top: 0.85rem;
     border-top: 1px solid var(--line);

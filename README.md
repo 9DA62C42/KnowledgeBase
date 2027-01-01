@@ -17,42 +17,49 @@ automatically from local project-attributed records.
 ## What is on the site
 
 - **Overview** (`/`) — the English entry page. One Subjects directory (Math → Algebra → the 15
-  notes in study order) and one Courses directory sit side by side with equal peer headings; there
-  are no duplicate entry cards. The Courses directory uses a subject → course disclosure
-  hierarchy: expanding `Algebra 1/Extended` shows an ordered list of Stage links (to the standalone
-  Stage pages), one **Study Map** entry, and one **All notes** link. All directories come from one
-  catalog source (`src/data/catalog.ts`).
+  notes in study order) and one Courses directory sit side by side with equal peer headings and
+  start open by default (collapsible, persisted separately per page in `localStorage`); there are
+  no duplicate entry cards. Expanding `Algebra 1/Extended` shows an ordered list of Stage links
+  (with note counts, linking to the standalone Stage pages), one **Study Map** entry, one
+  **All notes** link, and a **Course map graph** link. All directories come from one catalog
+  source (`src/data/catalog.ts`).
 - **Subjects** (`/subjects/`) — subjects grouped into fields in study order, with note counts and
   summaries; currently Math → Algebra with 15 notes. Only fields with published notes appear.
-- **Courses** (`/courses/`) — courses grouped under Math in the same subject → course disclosure
-  hierarchy as the homepage (with the subject group open by default); expanding a course shows its
-  ordered Stage links, its merged **Study Map** entry, and **All notes** link to the complete course
-  notes index; currently `Algebra 1/Extended`.
+- **Courses** (`/courses/`) — courses grouped under Math in the same open-by-default subject →
+  course disclosure hierarchy as the homepage (with collapse state persisted separately from `/`);
+  expanding a course shows its ordered Stage links, its merged **Study Map** entry, **All notes**
+  link to the complete course notes index, and **Course map graph** link; currently
+  `Algebra 1/Extended`.
 - **Course notes index** (`/courses/algebra-1-extended/notes/`) — every `Algebra 1/Extended` note
-  in study order, grouped by the four Study Map stages, with links to the Study Map and the course
-  map graph.
+  in study order, grouped by the four Study Map stages, with stage jump links, checkpoint links,
+  note summaries, and links to the Study Map and the course map graph.
 - **Study Map** (`/courses/algebra-1-extended/`) — a concise landing page for `Algebra 1/Extended`
-  (`src/pages/courses/algebra-1-extended/index.astro`): a short **Before you start** section with
-  the entry check, the four-stage Study Map linking to the standalone Stage pages and each
-  stage's aligned numbered note links (without inline Prerequisites or See also metadata), links
-  to **All notes** and the course map graph, the **Course map graph** section (`#course-map`) with its interactive SVG and complete `#course-map-directory`
-  text fallback, and the license.
+  (`src/pages/courses/algebra-1-extended/index.astro`): a jump bar and short **Before you start**
+  section with the entry check, a progressively enhanced **Course study progress** bar backed by
+  `localStorage` (`kb-study-progress`), the four-stage Study Map linking to the standalone Stage
+  pages (with scope and checkpoint links) and each stage's aligned numbered note links with
+  optional studied toggles (without inline Prerequisites or See also metadata), links to **All
+  notes** and the course map graph, the **Course map graph** section (`#course-map`) with its
+  interactive SVG and complete `#course-map-directory` text fallback, and the license.
 - **Stage pages** (`/courses/algebra-1-extended/stage-1/` … `/stage-4/`) — four standalone pages
   (`src/pages/courses/algebra-1-extended/stage-1.astro`…`stage-4.astro`, rendered by
-  `src/components/CourseStagePage.astro`). Each is directly accessible and includes a return link
-  to the Study Map, a link to the course map graph, previous/next stage navigation, the stage's
-  study notes with prerequisite links, lesson sections, a checkpoint, and worked answers. Course
-  content lives in `src/data/algebra-1-extended.ts`.
+  `src/components/CourseStagePage.astro`). Each is directly accessible and includes a jump bar,
+  return link to the Study Map, a link to the course map graph, previous/next stage navigation,
+  the stage's study notes with reading times, studied indicators, and prerequisite links, lesson
+  sections, a checkpoint, and worked answers. Course content lives in `src/data/algebra-1-extended.ts`.
 - **Notes search** (`/notes/`) — a concise search results page for the 15 standalone notes:
-  titles, keywords, headings, and note text are searched through `/notes/search-index.json`; the
-  query is read from `?q=`, and without JavaScript the page still lists all 15 notes as real links.
-  A **Sources and license** section records origin and licensing. The former stage-grouped notes
-  library and stage filter were removed.
-- **Note pages** (`/notes/<slug>/`) — 15 original English study notes, each with definitions,
-  theorems and proofs, worked examples, practice exercises with answers, key takeaways, inline
-  Obsidian-style wikilinks and backlinks, related notes and a Quartz local notes graph with an
-  upstream credit line, accessible Prerequisites / See also / Used later lists, source and
-  license statement, breadcrumbs, and single links to notes search, its focused all-notes graph,
+  titles, keywords, headings, section metadata, and note text are searched through
+  `/notes/search-index.json` with clickable matched section links, a `Clear` button, and URL sync
+  for `?q=`; without JavaScript the page still lists all 15 notes with plain summaries as real
+  links. A **Sources and license** section records origin and licensing. The former stage-grouped
+  notes library and stage filter were removed.
+- **Note pages** (`/notes/<slug>/`) — 15 original English study notes, each with a stage
+  breadcrumb and sibling strip, reading shortcuts, `Mark as studied` toggles (`kb-study-progress`),
+  definitions, theorems and proofs, worked examples, practice exercises with collapsible hints and
+  revealable answers, key takeaways, inline Obsidian-style wikilinks with hover/focus previews and
+  section-level `Referenced in` backlinks, related notes and a Quartz local notes graph with an
+  upstream credit line, accessible Prerequisites / See also / Used later / Referenced in lists,
+  source and license statement, and single links to notes search, its focused all-notes graph,
   its course map node, and the course. Math renders at build time with KaTeX. A generated
   `/notes/search-index.json` feeds search.
 - **All notes graph** (`/notes/graph/`) — the site-wide Quartz Community graph component
@@ -62,20 +69,25 @@ automatically from local project-attributed records.
   `src/data/published-notes.ts` registry — no course, stage, or tag nodes and no
   `Algebra 1/Extended` binding. Clicking a node opens the note, dragging and zooming work on
   desktop and touch, the graph icon opens the labelled fullscreen dialog, and
-  `?focus=<slug>#obsidian-graph` is preserved. The complete all-notes `#directory` text list works
-  with a keyboard or without JavaScript; legacy `#graph` and `#graph-node-*` anchors redirect to
-  the course map on the course page.
-- **Course map graph** (`/courses/algebra-1-extended/#course-map`) — the existing course-scoped
-  SVG rendered by `CourseMapGraph.astro` / `GraphSvg.astro`: 20 nodes (course, stages, notes) and
-  real relationship edges with stage highlighting, edge toggles, zoom, hover/focus tracing, and
-  `#graph-node-note-<slug>` deep links. Its toolbar starts hidden without JavaScript and the
-  complete `#course-map-directory` text directory is the accessible fallback. It is discoverable
-  from the Study Map, course notes index, and Stage pages, never from the sidebar.
-- **Sidebar** — every page shows a top-left **Search notes** field (native GET to
-  `/notes/?q=...`, progressively enhanced with instant matching-note links from
-  `/notes/search-index.json`), the primary rail links, and one clearly named **All notes graph**
-  link (`/notes/graph/#obsidian-graph`). The redundant Notes library link and the site-wide
-  Course map / Notes graph rail entries are gone.
+  `?focus=<slug>#obsidian-graph` resolves the focused note in the canvas with a focused-note banner
+  (`View relations ↓`, `Clear focus`). The complete all-notes `#directory` text list includes a
+  progressively enhanced quick filter and works with a keyboard or without JavaScript; legacy
+  `#graph` and `#graph-node-*` anchors redirect to the course map on the course page.
+- **Course map graph** (`/courses/algebra-1-extended/#course-map`) — the course-scoped SVG
+  rendered by `CourseMapGraph.astro` / `GraphSvg.astro`: 20 nodes (course, stages, notes with
+  order numbers) and real relationship edges (same-column edges curve left clear of labels) with
+  stage highlighting (keeping incoming prerequisites visible), hover/focus/pin override, edge
+  toggles, zoom, `Open page` / `Inspect` click modes with a Node Inspector panel, study-progress
+  marks, and `#graph-node-note-<slug>` deep links. Its toolbar starts hidden without JavaScript
+  and the complete `#course-map-directory` text directory is the accessible fallback. It is
+  discoverable from the Study Map, course entries, course notes index, and Stage pages, never
+  from the sidebar.
+- **Sidebar** — every page shows a top-left **Search notes** field (`/` keyboard shortcut, native
+  GET to `/notes/?q=...`, progressively enhanced with instant matching-note links and a full-search
+  link from `/notes/search-index.json`), the three primary rail links (**Overview**, **Info**,
+  **Contributing**), and a **Browse** section (**Subjects**, **Courses**, **Notes**, and one
+  clearly named **All notes graph** link to `/notes/graph/#obsidian-graph`). The redundant Notes
+  library link and the site-wide Course map / Notes graph rail entries are gone.
 - **Info** — 14 routes (7 views × 2 locales). `/info/` is the English default and `/info/zh/` is
   Simplified Chinese (`lang="zh-Hans"`); every path is served below the configured base path.
   Non-Info pages remain English-only.
@@ -232,12 +244,13 @@ hides below `620px` so the brand and Repository link fit narrow screens.
 
 ### Navigation and active state
 
-- The shared rail holds a top-left **Search notes** field, the primary links **Overview** (`/`),
-  **Info** (`/info/`), and a **Contributing** shortcut to `/info/contribute/`, plus one clearly
-  named **All notes graph** link (`/notes/graph/#obsidian-graph`). The rail stays English-only.
-  The search form GETs `/notes/?q=...` without JavaScript and is progressively enhanced to query
-  `/notes/search-index.json` and show matching note links. The course map graph is not a
-  site-wide rail entry; it is discovered on its course page.
+- The shared rail holds a top-left **Search notes** field (`/` shortcut, native GET to
+  `/notes/?q=...`, progressively enhanced to query `/notes/search-index.json` and show matching
+  note links plus a link to full search results), the three primary links **Overview** (`/`),
+  **Info** (`/info/`), and a **Contributing** shortcut to `/info/contribute/`, plus a **Browse**
+  section with **Subjects**, **Courses**, **Notes**, and one clearly named **All notes graph**
+  link (`/notes/graph/#obsidian-graph`). The rail stays English-only. The course map graph is not
+  a site-wide rail entry; it is discovered on its course page and course entries.
 - On `/`, Overview has `aria-current="page"`.
 - On course routes (`/courses/...`, including the Courses directory, the Study Map, the course
   notes index, and all four Stage pages), Overview is the active section with

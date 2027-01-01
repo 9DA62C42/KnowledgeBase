@@ -31,6 +31,9 @@ const { course, stages, noteCount } = view;
     <nav class="text-links" aria-label="Course notes links">
       <a class="text-link--lead" href={withBase('/courses/')}>All courses</a>
       <a href={withBase(course.graphHref ?? `${course.href}#course-map`)}>Course map graph</a>
+      {stages.map((stage) => (
+        <a href={`#stage-${stage.number}-notes`}>Stage {stage.number}</a>
+      ))}
     </nav>
   </div>
 
@@ -45,6 +48,7 @@ const { course, stages, noteCount } = view;
     {
       stages.map((stage) => {
         const headingId = `stage-${stage.number}-notes`;
+        const stageHref = withBase(`${course.href}stage-${stage.number}/`);
         return (
           <section
             class="stage-block"
@@ -54,14 +58,20 @@ const { course, stages, noteCount } = view;
           >
             <div class="stage-block-head">
               <h3 id={headingId}>
-                Stage {stage.number} · {stage.title}
+                <a href={stageHref}>
+                  Stage {stage.number} · {stage.title}
+                </a>
               </h3>
-              <span class="stage-count">
-                {stage.notes.length} {stage.notes.length === 1 ? 'note' : 'notes'}
+              <span class="stage-meta-links">
+                <a href={`${stageHref}#checkpoint-${stage.number}`}>Checkpoint {stage.number}</a>
+                <span class="stage-count">
+                  {stage.notes.length} {stage.notes.length === 1 ? 'note' : 'notes'}
+                </span>
               </span>
             </div>
             <CatalogNoteList
               notes={stage.notes}
+              showSummaries={true}
               label={`Stage ${stage.number} notes in ${course.title}`}
             />
           </section>
@@ -147,6 +157,15 @@ const { course, stages, noteCount } = view;
     margin: 0;
     font-size: 1rem;
     line-height: 1.4;
+  }
+
+  .stage-meta-links {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.2rem 0.75rem;
+    font-family: var(--font-sans);
+    font-size: 0.8rem;
   }
 
   .stage-count {

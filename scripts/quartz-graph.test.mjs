@@ -229,3 +229,75 @@ test('course map graph derives stage links from the passed course route', () => 
     '/notes/probe-a/',
   );
 });
+
+test('same-column course map note edges bow left clear of node labels', async () => {
+  const { globalEdgePath } = await import('../src/lib/notes-graph.ts');
+  const courseGraph = buildNoteGraph(algebra1eNotes, noteStages, {
+    label: 'Algebra 1/Extended',
+    href: '/courses/algebra-1-extended/',
+    slug: 'algebra-1-extended',
+  });
+  const byId = new Map(courseGraph.nodes.map((node) => [node.id, node]));
+  const sameColumnEdges = courseGraph.edges.filter((edge) => {
+    if (edge.kind !== 'prerequisite' && edge.kind !== 'see-also') return false;
+    const source = byId.get(edge.source);
+    const target = byId.get(edge.target);
+    return source && target && Math.abs(target.x - source.x) < 1;
+  });
+  assert.ok(sameColumnEdges.length > 0, 'expected same-column note edges in Algebra 1/Extended');
+  for (const edge of sameColumnEdges) {
+    const source = byId.get(edge.source);
+    const path = globalEdgePath(edge, courseGraph.nodes);
+    assert.ok(path, `expected path for ${edge.id}`);
+    const match = path.match(/^M [\d.-]+ [\d.-]+ Q ([\d.-]+) [\d.-]+ [\d.-]+ [\d.-]+$/);
+    assert.ok(match, `expected quadratic curve for ${edge.id}, got "${path}"`);
+    const controlX = Number(match[1]);
+    assert.ok(controlX < source.x, `expected controlX (${controlX}) < source.x (${source.x}) for ${edge.id}`);
+  }
+});
+
+test('renderQuartzGraph script includes ?focus= slug normalization hook', async () => {
+  const { renderQuartzGraph } = await import('../src/lib/quartz-graph.ts');
+  const rendered = renderQuartzGraph({
+    variant: 'full',
+    basePath: '/KnowledgeBase',
+    fallbackHtml: '<p>Fallback</p>',
+  });
+  assert.match(rendered.script, /if\(m==="notes\/graph\/"\)\{var _kbF=new URLSearchParams\(window\.location\.search\)\.get\("focus"\);if\(_kbF&&\/\^\[a-z0-9-\]\+\$\/\.test\(_kbF\)\)m="notes\/"\+_kbF\+"\/";\}/);
+  assert.doesNotMatch(rendered.script, /cdn\.jsdelivr\.net/);
+});
+
+test('getBacklinkMentions returns deduplicated section-level backlinks in study order', async () => {
+  const { getBacklinkMentions } = await import('../src/lib/notes.ts');
+  const mentions = getBacklinkMentions('basis');
+  assert.ok(mentions.length > 0, 'expected inline backlinks pointing to basis');
+  const keys = mentions.map((m) => `${m.note.slug}#${m.sectionId ?? ''}`);
+  assert.equal(new Set(keys).size, keys.length, 'backlinks must be deduplicated per source note and section');
+  assert.ok(mentions.every((m) => m.note.slug !== 'basis'), 'backlinks must not include self-references');
+  for (let i = 1; i < mentions.length; i += 1) {
+    assert.ok(mentions[i - 1].note.order <= mentions[i].note.order, 'backlinks should follow study order');
+  }
+  assert.ok(
+    mentions.every((m) => m.sectionId === null || (typeof m.sectionHeading === 'string' && m.sectionHeading.length > 0)),
+    'section backlinks should carry plain-text headings',
+  );
+  assert.deepEqual(getBacklinkMentions('nonexistent-slug'), []);
+});
+
+test('buildSearchIndex emits section id and plain heading pairs matching note sections', async () => {
+  const { buildSearchIndex, toPlainText } = await import('../src/lib/notes-search.ts');
+  const index = buildSearchIndex(publishedNotes);
+  assert.equal(index.length, publishedNotes.length);
+  for (const note of publishedNotes) {
+    const entry = index.find((item) => item.slug === note.slug);
+    assert.ok(entry, `missing search index entry for ${note.slug}`);
+    assert.deepEqual(
+      entry.sections,
+      note.sections.map((section) => ({
+        id: section.id,
+        heading: toPlainText(section.heading),
+      })),
+    );
+  }
+});
+

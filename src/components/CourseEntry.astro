@@ -8,11 +8,14 @@ interface Props {
   view: CourseView;
   /** Heading level for the course title: 3 on home and /courses/, 4 when nested lower. */
   titleLevel?: 3 | 4;
+  /** Open the course disclosure by default so stages and actions are immediately visible. */
+  defaultOpen?: boolean;
 }
 
-const { view, titleLevel = 3 } = Astro.props;
+const { view, titleLevel = 3, defaultOpen = true } = Astro.props;
 const { course } = view;
 const studyMapHref = withBase(course.studyMapHref);
+const courseMapHref = course.graphHref ? withBase(course.graphHref) : null;
 const stageHref = (number: number) => withBase(`${course.href}stage-${number}/`);
 ---
 
@@ -20,8 +23,9 @@ const stageHref = (number: number) => withBase(`${course.href}stage-${number}/`)
   <details
     class="course-details"
     data-persist-key={`course-${course.id}`}
-    data-default-open="false"
+    data-default-open={defaultOpen ? 'true' : 'false'}
     data-collapsible="course"
+    open={defaultOpen}
   >
     <summary class="course-summary">
       <span class="course-summary-main">
@@ -45,6 +49,9 @@ const stageHref = (number: number) => withBase(`${course.href}stage-${number}/`)
       <p class="course-scope">{course.scope}</p>
       <div class="course-actions">
         <a class="course-action course-action--lead" href={studyMapHref}>Study Map →</a>
+        {courseMapHref && (
+          <a class="course-action" href={courseMapHref}>Course map graph</a>
+        )}
         <a class="course-action" href={withBase(course.notesHref)}>
           All notes ({view.noteCount})
         </a>
@@ -56,6 +63,9 @@ const stageHref = (number: number) => withBase(`${course.href}stage-${number}/`)
               <a href={stageHref(stage.number)}>
                 <span class="course-stage-number">Stage {stage.number}</span>
                 <span class="course-stage-title">{stage.title}</span>
+                <span class="course-stage-count">
+                  {stage.notes.length} {stage.notes.length === 1 ? 'note' : 'notes'}
+                </span>
               </a>
             </li>
           ))
@@ -220,8 +230,8 @@ const stageHref = (number: number) => withBase(`${course.href}stage-${number}/`)
 
   .course-stage-links a {
     display: grid;
-    grid-template-columns: 3.6rem minmax(0, 1fr);
-    column-gap: 0.35rem;
+    grid-template-columns: 3.6rem minmax(0, 1fr) auto;
+    column-gap: 0.45rem;
     align-items: baseline;
     min-height: 40px;
     padding: 0.35rem 0;
@@ -249,6 +259,16 @@ const stageHref = (number: number) => withBase(`${course.href}stage-${number}/`)
     font-size: 0.96rem;
     line-height: 1.45;
     overflow-wrap: anywhere;
+  }
+
+  .course-stage-count {
+    color: var(--ink-soft);
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    text-decoration: none;
   }
 
   @media (max-width: 620px) {

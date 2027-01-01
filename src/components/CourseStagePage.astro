@@ -3,7 +3,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import { algebraOneExtended, courseStages } from '../data/algebra-1-extended';
 import { algebra1eNotes } from '../data/algebra-1e-notes/index.ts';
 import { renderMathInline, renderMathText } from '../lib/math';
-import { effectiveSeeAlso, noteHref, notesForStage } from '../lib/notes';
+import { effectiveSeeAlso, noteHref, notesForStage, readingMinutes } from '../lib/notes';
+import { toPlainText } from '../lib/notes-search';
 import { withBase } from '../lib/site';
 
 interface Props {
@@ -25,6 +26,7 @@ const nextHref = stage.number < algebraOneExtended.stageCount ? stageHref(stage.
 const checkpointId = `checkpoint-${stage.number}`;
 const checkpointLabelId = `${checkpointId}-label`;
 const stageNotes = notesForStage(stage.number);
+const firstNote = stageNotes[0] ?? null;
 const resolveNote = (slug: string) => algebra1eNotes.find((note) => note.slug === slug);
 ---
 
@@ -48,6 +50,20 @@ const resolveNote = (slug: string) => algebra1eNotes.find((note) => note.slug ==
     <p class="lede">
       <Fragment set:html={renderMathInline(stage.summary)} />
     </p>
+    <nav class="text-links stage-jump-nav" aria-label={`Stage ${stage.number} contents`}>
+      <a href="#stage-notes">Study notes ({stageNotes.length})</a>
+      {
+        stage.sections.map((section, index) => (
+          <a href={`#stage-section-${index + 1}`}>{toPlainText(section.heading)}</a>
+        ))
+      }
+      <a href={`#${checkpointId}`}>Checkpoint {stage.number} ↓</a>
+      {firstNote && (
+        <a class="stage-jump-lead" href={withBase(noteHref(firstNote.slug))}>
+          Start first note: {firstNote.order}. {firstNote.title} →
+        </a>
+      )}
+    </nav>
   </div>
 
   <div class="stage-intro">
@@ -61,7 +77,9 @@ const resolveNote = (slug: string) => algebra1eNotes.find((note) => note.slug ==
   <section id="stage-notes" class="stage-notes math-scope" aria-labelledby="stage-notes-title">
     <div class="section-heading-row">
       <h2 id="stage-notes-title">Study notes</h2>
-      <span class="stage-notes-count">{stageNotes.length} notes</span>
+      <span class="stage-notes-count" data-stage-progress-count data-stage-total={stageNotes.length}>
+        {stageNotes.length} notes
+      </span>
     </div>
     <ol class="stage-note-list">
       {
@@ -70,11 +88,18 @@ const resolveNote = (slug: string) => algebra1eNotes.find((note) => note.slug ==
             .map((slug) => resolveNote(slug))
             .filter(Boolean);
           const seeAlso = effectiveSeeAlso(note);
+          const minutes = readingMinutes(note);
           return (
-            <li class="stage-note-item">
+            <li class="stage-note-item" data-stage-note-slug={note.slug}>
               <p class="stage-note-head">
-                <span class="stage-note-number">{note.order}.</span>{' '}
-                <a href={withBase(noteHref(note.slug))}>{note.title}</a>
+                <span class="stage-note-number">{note.order}.</span>
+                <span class="stage-note-title-row">
+                  <a href={withBase(noteHref(note.slug))}>{note.title}</a>
+                  <span class="stage-note-time">~{minutes} min</span>
+                  <span class="study-studied-mark" data-stage-studied-mark={note.slug} hidden>
+                    ✓
+                  </span>
+                </span>
               </p>
               <div class="stage-note-summary">
                 <Fragment set:html={renderMathText(note.summary)} />
@@ -91,12 +116,14 @@ const resolveNote = (slug: string) => algebra1eNotes.find((note) => note.slug ==
                   : 'None — start here'}
                 {' · '}
                 <span class="stage-note-label">See also:</span>{' '}
-                {seeAlso.map((item, index) => (
-                  <>
-                    {index > 0 && <span aria-hidden="true">, </span>}
-                    <a href={withBase(noteHref(item!.slug))}>{item!.title}</a>
-                  </>
-                ))}
+                {seeAlso.length > 0
+                  ? seeAlso.map((item, index) => (
+                      <>
+                        {index > 0 && <span aria-hidden="true">, </span>}
+                        <a href={withBase(noteHref(item!.slug))}>{item!.title}</a>
+                      </>
+                    ))
+                  : 'None'}
               </p>
             </li>
           );
@@ -106,8 +133,8 @@ const resolveNote = (slug: string) => algebra1eNotes.find((note) => note.slug ==
   </section>
 
   {
-    stage.sections.map((section) => (
-      <section>
+    stage.sections.map((section, index) => (
+      <section id={`stage-section-${index + 1}`}>
         <h2>
           <Fragment set:html={renderMathInline(section.heading)} />
         </h2>
@@ -162,14 +189,47 @@ const resolveNote = (slug: string) => algebra1eNotes.find((note) => note.slug ==
       )
     }
     {
-      nextHref && (
+      nextHref ? (
         <a class="button-link stage-next" href={nextHref}>
           Next: Stage {stage.number + 1} →
+        </a>
+      ) : (
+        <a class="button-link stage-next" href={courseMapHref}>
+          Course map graph →
         </a>
       )
     }
   </nav>
 </BaseLayout>
+
+<script>
+  const PROGRESS_KEY = 'kb-study-progress';
+  const countEl = document.querySelector<HTMLElement>('[data-stage-progress-count]');
+  const noteRows = Array.from(document.querySelectorAll<HTMLElement>('[data-stage-note-slug]'));
+
+  if (countEl && noteRows.length > 0) {
+    try {
+      const raw = window.localStorage.getItem(PROGRESS_KEY);
+      const parsed = raw ? JSON.parse(raw) : {};
+      const progress = parsed && typeof parsed === 'object' ? (parsed as Record<string, boolean>) : {};
+      let studied = 0;
+      for (const row of noteRows) {
+        const slug = row.dataset.stageNoteSlug ?? '';
+        const mark = row.querySelector<HTMLElement>('[data-stage-studied-mark]');
+        if (progress[slug]) {
+          studied += 1;
+          row.classList.add('is-studied');
+          if (mark) mark.hidden = false;
+        }
+      }
+      if (studied > 0) {
+        countEl.textContent = `${studied} / ${noteRows.length} studied`;
+      }
+    } catch {
+      // Optional enhancement.
+    }
+  }
+</script>
 
 <style>
   .stage-context {
@@ -194,6 +254,29 @@ const resolveNote = (slug: string) => algebra1eNotes.find((note) => note.slug ==
   .stage-meta {
     margin: 0;
     line-height: 1.45;
+  }
+
+  .stage-jump-nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.1rem 1.15rem;
+    margin-top: 0.85rem;
+    padding-top: 0.6rem;
+    border-top: 1px solid var(--line);
+    font-family: var(--font-sans);
+    font-size: 0.86rem;
+    font-weight: 500;
+  }
+
+  .stage-jump-nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+  }
+
+  .stage-jump-lead {
+    font-weight: 600;
   }
 
   .checkpoint-panel {
@@ -258,9 +341,25 @@ const resolveNote = (slug: string) => algebra1eNotes.find((note) => note.slug ==
     font-weight: 600;
   }
 
+  .stage-note-title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.1rem 0.6rem;
+    min-width: 0;
+  }
+
   .stage-note-head a {
     min-width: 0;
     overflow-wrap: anywhere;
+  }
+
+  .stage-note-time {
+    color: var(--ink-soft);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 400;
+    white-space: nowrap;
   }
 
   .stage-note-head .stage-note-number {
@@ -275,6 +374,7 @@ const resolveNote = (slug: string) => algebra1eNotes.find((note) => note.slug ==
   }
 
   .stage-note-summary {
+    margin-left: 2.25rem;
     font-size: 0.95rem;
     line-height: 1.6;
   }
@@ -292,7 +392,7 @@ const resolveNote = (slug: string) => algebra1eNotes.find((note) => note.slug ==
   }
 
   .stage-note-relations {
-    margin: 0;
+    margin: 0 0 0 2.25rem;
     color: var(--ink-soft);
     font-family: var(--font-sans);
     font-size: 0.83rem;
@@ -373,5 +473,12 @@ const resolveNote = (slug: string) => algebra1eNotes.find((note) => note.slug ==
     border-color: var(--accent);
     background: var(--accent-soft);
     color: var(--ink);
+  }
+
+  @media (max-width: 480px) {
+    .stage-note-summary,
+    .stage-note-relations {
+      margin-left: 0;
+    }
   }
 </style>

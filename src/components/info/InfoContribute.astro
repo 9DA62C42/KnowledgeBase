@@ -132,8 +132,8 @@ BASE_PATH=/preview npm run check  # test another subpath`;
       </dt>
       <dd>
         {isZh
-          ? '15 篇独立笔记（每篇一个数据文件，含元数据与结构化内容块）、笔记搜索页、带 Quartz 局部图的单篇笔记页、全站 Quartz 笔记图（/notes/graph/）与行内 wikilink。'
-          : '15 standalone notes (one data file each with metadata and structured blocks), notes search page, note pages with local Quartz graphs, the site-wide Quartz all-notes graph (/notes/graph/), and inline wikilinks.'}
+          ? '15 篇独立笔记（每篇一个数据文件，含元数据与结构化内容块）、笔记搜索页、带 Quartz 局部图与章节反向链接的单篇笔记页、全站 Quartz 笔记图（/notes/graph/）与行内 wikilink。'
+          : '15 standalone notes (one data file each with metadata and structured blocks), notes search page, note pages with local Quartz graphs and section backlinks, the site-wide Quartz all-notes graph (/notes/graph/), and inline wikilinks.'}
       </dd>
     </div>
     <div>
@@ -143,16 +143,16 @@ BASE_PATH=/preview npm run check  # test another subpath`;
       </dt>
       <dd>
         {isZh
-          ? '学科、领域、课程与笔记分类的唯一数据源，驱动首页、目录页与课程笔记索引。'
-          : 'Single source for subjects, fields, courses, and note taxonomy; drives the home page, directory pages, and course notes index.'}
+          ? '学科、领域、课程与笔记分类的唯一数据源，驱动默认展开且可折叠的首页、目录页与课程笔记索引。'
+          : 'Single source for subjects, fields, courses, and note taxonomy; drives the open-by-default collapsible home page, directory pages, and course notes index.'}
       </dd>
     </div>
     <div>
       <dt><code>src/pages/courses/algebra-1-extended/</code></dt>
       <dd>
         {isZh
-          ? 'Study Map 入口页（含课程图 #course-map）、课程笔记索引（notes.astro）与四个独立阶段页面。'
-          : 'Study Map landing with the course map graph (#course-map), course notes index (notes.astro), and four standalone stage pages.'}
+          ? 'Study Map 入口页（含学习进度条与课程图 #course-map 及节点检查器）、课程笔记索引（notes.astro）与四个独立阶段页面。'
+          : 'Study Map landing with a study progress bar and the course map graph (#course-map) with a node inspector, course notes index (notes.astro), and four standalone stage pages.'}
       </dd>
     </div>
     <div>

@@ -257,10 +257,11 @@ site (`https://9da62c42.github.io/KnowledgeBase/`).
   data: counting start, last updated time, per-source table, coverage note, update instructions, and
   empty state.
 - `src/components/SiteHeader.astro` — top bar: brand, current-section crumb, repository link.
-- `src/components/SiteRail.astro` — sidebar: top-left notes search (GET `/notes/?q=...`, enhanced
-  against `/notes/search-index.json`), primary navigation (Overview, Info, Contributing shortcut to
-  `/info/contribute/`), and one clearly named **All notes graph** link
-  (`/notes/graph/#obsidian-graph`); the course map is not a site-wide rail entry.
+- `src/components/SiteRail.astro` — sidebar: top-left notes search (`/` shortcut, GET
+  `/notes/?q=...`, enhanced against `/notes/search-index.json`), three primary navigation links
+  (Overview, Info, Contributing shortcut to `/info/contribute/`), and a Browse section (Subjects,
+  Courses, Notes, and one clearly named **All notes graph** link to
+  `/notes/graph/#obsidian-graph`); the course map is not a site-wide rail entry.
 - `src/components/SiteFooter.astro` — footer links and license statement.
 - `src/layouts/BaseLayout.astro` — shared HTML shell: `lang`, metadata, canonical/alternates, local
   KaTeX CSS import, skip link, top bar, rail, and `<main>`.
@@ -322,11 +323,12 @@ The Overview introduction and two-column Subjects/Courses layout live in
 columns with a single heading each (no duplicate entry cards or repeated calls to action). Keep
 courses grouped by subject (currently Math → Algebra → `Algebra 1/Extended`) with nested
 `<details>`/`<summary>` disclosures and persisted keys (`courses-<subject>` and
-`course-<course>`). Expanding a course shows an ordered text list of Stage links (each to the
-real standalone `/courses/algebra-1-extended/stage-N/` page), one **Study Map** entry linking to
-`#study-map`, and one **All notes** link to the course notes index — no tables, card stacks, or
-inline complete-notes list. Homepage subjects/courses start collapsed; `/courses/` starts with
-its subject group open and the course row collapsed. Never add cards for courses that do not
+`course-<course>`, scoped by pathname). Expanding a course shows an ordered text list of Stage
+links (each to the real standalone `/courses/algebra-1-extended/stage-N/` page), one **Study Map**
+entry linking to `#study-map`, one **All notes** link to the course notes index, and one **Course
+map graph** link — no tables, card stacks, or inline complete-notes list. Homepage
+subjects/courses and `/courses/` disclosures start open by default and remain collapsible with
+persisted state. Never add cards for courses that do not
 exist, fields with no published notes, or fake catalog entries. Every published note needs
 exactly one taxonomy entry with at least one field and course. Run `npm run validate:catalog`
 after directory or catalog changes.

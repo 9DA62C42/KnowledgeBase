@@ -105,7 +105,10 @@ export function renderQuartzGraph(input: QuartzGraphRenderInput): QuartzGraphRen
     // slash, while the validated route-style graph index keys and note links
     // keep their trailing slash. Restore the slash so local graphs resolve the
     // current note and its neighbours and node links stay canonical routes.
-    .replace(localGraphPathHook, `${localGraphPathHook}m.endsWith("/")||(m+="/");`)
+    .replace(
+      localGraphPathHook,
+      `${localGraphPathHook}m.endsWith("/")||(m+="/");if(m==="notes/graph/"){var _kbF=new URLSearchParams(window.location.search).get("focus");if(_kbF&&/^[a-z0-9-]+$/.test(_kbF))m="notes/"+_kbF+"/";}`,
+    )
     .replace(/<\/script/gi, '<\\/script');
 
   return {

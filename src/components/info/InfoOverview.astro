@@ -29,11 +29,13 @@ const tokenUsageHref = withBase(infoPath(lang, 'token-usage'));
       <>
         <p>KnowledgeBase 是一个公开、来源可查的知识库，供读者阅读学习指南与参考笔记，也供协作者公开维护。</p>
         <p>
-          当前版本包含首页的学科与课程目录、<code>/subjects/</code> 与 <code>/courses/</code>{' '}
-          目录、15 篇独立的 Algebra 1/Extended 学习笔记（<code>/notes/&lt;slug&gt;/</code>）、笔记搜索页（
+          当前版本包含默认展开、可折叠的首页学科与课程目录、<code>/subjects/</code> 与{' '}
+          <code>/courses/</code> 目录、15 篇独立的 Algebra 1/Extended 学习笔记（
+          <code>/notes/&lt;slug&gt;/</code>，含章节反向链接与学习进度标记）、笔记搜索页（
           <code>/notes/</code>）与全站笔记图（<code>/notes/graph/</code>，展示全部已发布笔记及笔记间的
-          Quartz 关系图，可从左上侧栏打开）、配有 Study Map（含 <code>#course-map</code> 课程图）与四个独立阶段页面的
-          Algebra 1/Extended 四阶段学习指南，以及英文与简体中文双语的 Info 页面，涵盖项目概览、Token
+          Quartz 关系图，可从侧栏 Browse 区块打开）、配有 Study Map（含学习进度条与{' '}
+          <code>#course-map</code> 交互式课程图及节点检查器）与四个独立阶段页面的 Algebra 1/Extended
+          四阶段学习指南，以及英文与简体中文双语的 Info 页面，涵盖项目概览、Token
           用量、贡献者、如何贡献、Agent 指引、更新日志与许可证。
         </p>
       </>
@@ -44,15 +46,16 @@ const tokenUsageHref = withBase(infoPath(lang, 'token-usage'));
           guides and reference notes in the open.
         </p>
         <p>
-          This edition includes the home Subjects and Courses directories,{' '}
+          This edition includes open-by-default, collapsible home Subjects and Courses directories,{' '}
           <code>/subjects/</code> and <code>/courses/</code>, 15 standalone Algebra 1/Extended
-          study notes (<code>/notes/&lt;slug&gt;/</code>), a notes search page (
-          <code>/notes/</code>) and the site-wide all-notes graph (<code>/notes/graph/</code>, the
-          Quartz graph of all published notes and their links, reachable from the top-left
-          sidebar), the Algebra 1/Extended four-stage study guide with its Study Map (including
-          the course map graph at <code>#course-map</code>) and standalone Stage pages, plus
-          bilingual Info pages in English and Simplified Chinese covering project overview, token
-          usage, contributors, contributing, agent guidance, changelog, and license.
+          study notes (<code>/notes/&lt;slug&gt;/</code>, with section-level backlinks and study
+          progress toggles), a notes search page (<code>/notes/</code>) and the site-wide all-notes
+          graph (<code>/notes/graph/</code>, the Quartz graph of all published notes and their
+          links, reachable from the sidebar Browse section), the Algebra 1/Extended four-stage
+          study guide with its Study Map (including a progress bar and the course map graph at{' '}
+          <code>#course-map</code> with a node inspector) and standalone Stage pages, plus bilingual
+          Info pages in English and Simplified Chinese covering project overview, token usage,
+          contributors, contributing, agent guidance, changelog, and license.
         </p>
       </>
     )

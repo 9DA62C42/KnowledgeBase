@@ -4,11 +4,20 @@ import CourseMapGraph from '../../../components/graph/CourseMapGraph.astro';
 import { algebraOneExtended, courseStages } from '../../../data/algebra-1-extended';
 import { algebra1eNotes, noteStages } from '../../../data/algebra-1e-notes/index.ts';
 import { renderMathInline } from '../../../lib/math';
-import { COURSE_ROUTE, noteHref, notesForStage } from '../../../lib/notes';
+import { COURSE_ROUTE, noteHref, notesForStage, readingMinutes } from '../../../lib/notes';
 import { withBase } from '../../../lib/site';
 
 const stages = [...courseStages].sort((a, b) => a.number - b.number);
 const stageHref = (slug: string) => withBase(`/courses/algebra-1-extended/${slug}/`);
+const totalReadingMinutes = algebra1eNotes.reduce((sum, note) => sum + readingMinutes(note), 0);
+const courseNoteOrder = algebra1eNotes.map((note) => ({
+  slug: note.slug,
+  order: note.order,
+  title: note.title,
+  stage: note.stage,
+  href: withBase(noteHref(note.slug)),
+}));
+const finalCheckpointHref = `${stageHref(`stage-${stages.length}`)}#checkpoint-${stages.length}`;
 ---
 
 <BaseLayout
@@ -19,6 +28,13 @@ const stageHref = (slug: string) => withBase(`/courses/algebra-1-extended/${slug
   <div class="page-head math-scope">
     <h1>Algebra 1/Extended</h1>
     <p class="lede">{algebraOneExtended.description}</p>
+    <nav class="text-links" aria-label="Course sections">
+      <a href="#about">Before you start</a>
+      <a href="#study-map">Study Map</a>
+      <a href="#course-map">Course map graph</a>
+      <a href="#course-map-directory">Course map directory</a>
+      <a href={withBase('/courses/algebra-1-extended/notes/')}>All notes ({algebra1eNotes.length})</a>
+    </nav>
   </div>
 
   <section aria-labelledby="about">
@@ -46,26 +62,75 @@ const stageHref = (slug: string) => withBase(`/courses/algebra-1-extended/${slug
   </section>
 
   <section class="math-scope" aria-labelledby="study-map">
-    <h2 id="study-map">Study Map</h2>
+    <div class="study-map-head">
+      <h2 id="study-map">Study Map</h2>
+      <p class="study-map-meta">
+        {stages.length} stages · {algebra1eNotes.length} notes · ~{totalReadingMinutes} min reading · {stages.length} checkpoints
+      </p>
+    </div>
+
+    <div
+      class="course-progress"
+      data-course-progress
+      data-final-checkpoint-href={finalCheckpointHref}
+      hidden
+    >
+      <div class="course-progress-top">
+        <span class="course-progress-count" data-progress-count>
+          0 / {algebra1eNotes.length} notes studied
+        </span>
+        <button type="button" class="course-progress-reset" data-progress-reset hidden>
+          Reset
+        </button>
+      </div>
+      <div class="study-progress-bar" aria-hidden="true">
+        <span class="study-progress-fill" data-progress-fill></span>
+      </div>
+      <p class="course-progress-next">
+        <a data-progress-next href={withBase(noteHref(algebra1eNotes[0].slug))}>
+          Start with Note 1: {algebra1eNotes[0].title} →
+        </a>
+      </p>
+    </div>
+
     <nav aria-label="Course stages" class="study-map-nav">
       <ol class="study-map-stages">
         {
           stages.map((stage) => {
             const stageNotes = notesForStage(stage.number);
+            const stageMinutes = stageNotes.reduce((sum, note) => sum + readingMinutes(note), 0);
+            const stageUrl = stageHref(stage.slug);
             return (
               <li class="study-stage">
-                <p class="study-stage-line">
-                  <a href={stageHref(stage.slug)}>
-                    <strong>Stage {stage.number}.</strong>{' '}
-                    <Fragment set:html={renderMathInline(stage.title)} />
-                  </a>{' '}
-                  — <Fragment set:html={renderMathInline(stage.summary)} />
-                </p>
+                <div class="study-stage-header">
+                  <p class="study-stage-line">
+                    <a href={stageUrl}>
+                      <strong>Stage {stage.number}.</strong>{' '}
+                      <Fragment set:html={renderMathInline(stage.title)} />
+                    </a>{' '}
+                    — <Fragment set:html={renderMathInline(stage.summary)} />
+                  </p>
+                  <p class="study-stage-scope">
+                    <span>{stageNotes.length} notes · ~{stageMinutes} min</span>
+                    <span aria-hidden="true"> · </span>
+                    <a href={`${stageUrl}#checkpoint-${stage.number}`}>Checkpoint {stage.number}</a>
+                  </p>
+                </div>
                 <ol class="study-stage-notes" aria-label={`Stage ${stage.number} notes`}>
                   {stageNotes.map((note) => (
-                    <li class="study-stage-note">
+                    <li class="study-stage-note" data-study-note-slug={note.slug}>
                       <span class="study-note-number">{note.order}.</span>
                       <a href={withBase(noteHref(note.slug))}>{note.title}</a>
+                      <button
+                        type="button"
+                        class="study-done-btn study-done-btn--compact"
+                        data-map-study-toggle={note.slug}
+                        aria-pressed="false"
+                        aria-label={`Mark ${note.title} as studied`}
+                        hidden
+                      >
+                        ○
+                      </button>
                     </li>
                   ))}
                 </ol>
@@ -100,7 +165,128 @@ const stageHref = (slug: string) => withBase(`/courses/algebra-1-extended/${slug
       <a href={withBase('/info/license/')}>License</a> for scope and attribution.
     </p>
   </section>
+
+  <script type="application/json" data-course-progress-notes set:html={JSON.stringify(courseNoteOrder)} />
 </BaseLayout>
+
+<script>
+  interface CourseNoteRef {
+    slug: string;
+    order: number;
+    title: string;
+    stage: number;
+    href: string;
+  }
+
+  const PROGRESS_KEY = 'kb-study-progress';
+  const progressPanel = document.querySelector<HTMLElement>('[data-course-progress]');
+  const notesJsonEl = document.querySelector<HTMLScriptElement>('[data-course-progress-notes]');
+
+  if (progressPanel && notesJsonEl) {
+    let courseNotes: CourseNoteRef[] = [];
+    try {
+      courseNotes = JSON.parse(notesJsonEl.textContent || '[]') as CourseNoteRef[];
+    } catch {
+      courseNotes = [];
+    }
+
+    const countEl = progressPanel.querySelector<HTMLElement>('[data-progress-count]');
+    const fillEl = progressPanel.querySelector<HTMLElement>('[data-progress-fill]');
+    const nextLink = progressPanel.querySelector<HTMLAnchorElement>('[data-progress-next]');
+    const resetBtn = progressPanel.querySelector<HTMLButtonElement>('[data-progress-reset]');
+    const finalCheckpointHref = progressPanel.dataset.finalCheckpointHref ?? '#study-map';
+    const toggles = Array.from(
+      document.querySelectorAll<HTMLButtonElement>('[data-map-study-toggle]'),
+    );
+
+    const readProgress = (): Record<string, boolean> => {
+      try {
+        const raw = window.localStorage.getItem(PROGRESS_KEY);
+        if (!raw) return {};
+        const parsed = JSON.parse(raw);
+        return parsed && typeof parsed === 'object' ? (parsed as Record<string, boolean>) : {};
+      } catch {
+        return {};
+      }
+    };
+
+    const writeProgress = (next: Record<string, boolean>) => {
+      try {
+        window.localStorage.setItem(PROGRESS_KEY, JSON.stringify(next));
+      } catch {
+        // Optional enhancement.
+      }
+    };
+
+    const renderProgress = (notify = false) => {
+      const progress = readProgress();
+      const total = courseNotes.length;
+      let studiedCount = 0;
+      let nextNote: CourseNoteRef | null = null;
+      for (const note of courseNotes) {
+        if (progress[note.slug]) studiedCount += 1;
+        else if (!nextNote) nextNote = note;
+      }
+
+      progressPanel.hidden = false;
+      if (countEl) countEl.textContent = `${studiedCount} / ${total} notes studied`;
+      if (fillEl) {
+        const pct = total > 0 ? Math.round((studiedCount / total) * 100) : 0;
+        fillEl.style.width = `${pct}%`;
+      }
+      if (resetBtn) resetBtn.hidden = studiedCount === 0;
+      if (nextLink) {
+        if (!nextNote && total > 0) {
+          nextLink.href = finalCheckpointHref;
+          nextLink.textContent = `All ${total} notes studied — review Checkpoint 4 →`;
+        } else if (nextNote) {
+          nextLink.href = nextNote.href;
+          nextLink.textContent =
+            studiedCount === 0
+              ? `Start with Note ${nextNote.order}: ${nextNote.title} →`
+              : `Continue: ${nextNote.order}. ${nextNote.title} →`;
+        }
+      }
+      for (const btn of toggles) {
+        const slug = btn.dataset.mapStudyToggle ?? '';
+        const studied = Boolean(progress[slug]);
+        btn.hidden = false;
+        btn.setAttribute('aria-pressed', String(studied));
+        btn.classList.toggle('is-studied', studied);
+        btn.textContent = studied ? '✓' : '○';
+        btn.closest('.study-stage-note')?.classList.toggle('is-studied', studied);
+      }
+      if (notify) {
+        window.dispatchEvent(new CustomEvent('kb-study-progress-change', { detail: progress }));
+      }
+    };
+
+    for (const btn of toggles) {
+      btn.addEventListener('click', () => {
+        const slug = btn.dataset.mapStudyToggle ?? '';
+        if (!slug) return;
+        const progress = readProgress();
+        if (progress[slug]) delete progress[slug];
+        else progress[slug] = true;
+        writeProgress(progress);
+        renderProgress(true);
+      });
+    }
+
+    resetBtn?.addEventListener('click', () => {
+      const progress = readProgress();
+      for (const note of courseNotes) delete progress[note.slug];
+      writeProgress(progress);
+      renderProgress(true);
+    });
+
+    window.addEventListener('kb-study-progress-change', (event) => {
+      if ((event as CustomEvent).detail) renderProgress(false);
+    });
+
+    renderProgress(true);
+  }
+</script>
 
 <style>
   .math-scope {
@@ -132,6 +318,83 @@ const stageHref = (slug: string) => withBase(`/courses/algebra-1-extended/${slug
     min-height: 40px;
   }
 
+  .study-map-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+    margin-bottom: 0.55rem;
+  }
+
+  .study-map-head h2 {
+    margin: 0;
+  }
+
+  .study-map-meta {
+    margin: 0;
+    color: var(--ink-soft);
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    letter-spacing: 0.01em;
+  }
+
+  .course-progress {
+    display: grid;
+    gap: 0.45rem;
+    margin: 0.5rem 0 0.95rem;
+    padding: 0.75rem 0.95rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    font-family: var(--font-sans);
+  }
+
+  .course-progress[hidden] {
+    display: none;
+  }
+
+  .course-progress-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+  }
+
+  .course-progress-count {
+    color: var(--ink);
+    font-size: 0.88rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .course-progress-reset {
+    min-height: 30px;
+    padding: 0.1rem 0.55rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--ink-soft);
+    font-family: var(--font-sans);
+    font-size: 0.76rem;
+    cursor: pointer;
+  }
+
+  .course-progress-reset[hidden] {
+    display: none;
+  }
+
+  .course-progress-reset:hover {
+    color: var(--ink);
+    background: var(--surface-muted);
+  }
+
+  .course-progress-next {
+    margin: 0;
+    font-size: 0.88rem;
+    font-weight: 600;
+  }
+
   .study-map-stages {
     margin: 0.4rem 0 0.5rem;
     padding: 0;
@@ -147,8 +410,12 @@ const stageHref = (slug: string) => withBase(`/courses/algebra-1-extended/${slug
     border-bottom: 1px solid var(--line);
   }
 
-  .study-stage-line {
+  .study-stage-header {
     margin: 0 0 0.55rem;
+  }
+
+  .study-stage-line {
+    margin: 0 0 0.2rem;
     font-family: var(--font-serif);
     font-size: 1.03rem;
     line-height: 1.6;
@@ -159,6 +426,14 @@ const stageHref = (slug: string) => withBase(`/courses/algebra-1-extended/${slug
     font-family: var(--font-sans);
     font-size: 0.86em;
     font-weight: 700;
+  }
+
+  .study-stage-scope {
+    margin: 0;
+    color: var(--ink-soft);
+    font-family: var(--font-sans);
+    font-size: 0.8rem;
+    line-height: 1.5;
   }
 
   .study-stage-notes {
@@ -175,11 +450,15 @@ const stageHref = (slug: string) => withBase(`/courses/algebra-1-extended/${slug
 
   .study-stage-note {
     display: grid;
-    grid-template-columns: 1.9rem minmax(0, 1fr);
+    grid-template-columns: 1.9rem minmax(0, 1fr) auto;
     column-gap: 0.35rem;
     align-items: baseline;
     min-width: 0;
-    padding: 0.5rem 0;
+    padding: 0.45rem 0;
+  }
+
+  .study-stage-note.is-studied a {
+    color: var(--ink-soft);
   }
 
   .study-note-number {
