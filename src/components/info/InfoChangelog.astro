@@ -1,4 +1,5 @@
 ---
+import { version } from '../../../package.json';
 import type { InfoLang } from '../../lib/info';
 
 interface Props {
@@ -6,6 +7,7 @@ interface Props {
 }
 
 interface ChangelogEntry {
+  version: string;
   date: string;
   id?: string;
   title: Record<InfoLang, string>;
@@ -20,6 +22,40 @@ const isZh = lang === 'zh-Hans';
 // default so the timeline reads as a compact, Git-style history.
 const entries: ChangelogEntry[] = [
   {
+    version: '0.5.1',
+    date: '2027-01-01',
+    id: 'changelog-2027-01-01-credit-style',
+    title: { en: 'Contributor names and handles', 'zh-Hans': '贡献者姓名与账号' },
+    summary: { en: 'Added a GitHub handle beside the contributor’s name.', 'zh-Hans': '在贡献者姓名旁补充了 GitHub 账号。' },
+    items: {
+      en: ['Names use a serif font and handles use smaller monospaced text.'],
+      'zh-Hans': ['姓名使用衬线字体，账号使用稍小的等宽字体。'],
+    },
+  },
+  {
+    version: '0.5.0',
+    date: '2027-01-01',
+    id: 'changelog-2027-01-01-versions',
+    title: { en: 'Changelog versions', 'zh-Hans': '更新日志版本号' },
+    summary: { en: 'Each update has a unique version beside its date.', 'zh-Hans': '每条更新记录的日期旁都显示独立版本号。' },
+    items: {
+      en: ['Earlier entries are numbered from v0.1.0 in chronological order.'],
+      'zh-Hans': ['历史记录按时间顺序从 v0.1.0 开始补编。'],
+    },
+  },
+  {
+    version: '0.4.1',
+    date: '2027-01-01',
+    id: 'changelog-2027-01-01-contributors',
+    title: { en: 'Contributor credits', 'zh-Hans': '贡献者名单' },
+    summary: { en: 'Added the first contributor to the list.', 'zh-Hans': '新增首位贡献者。' },
+    items: {
+      en: ['Both languages show the same chosen display name.'],
+      'zh-Hans': ['中英文页面均使用贡献者指定的署名。'],
+    },
+  },
+  {
+    version: '0.4.0',
     date: '2026-12-29',
     id: 'changelog-2026-12-29-github-pages',
     title: {
@@ -42,6 +78,7 @@ const entries: ChangelogEntry[] = [
     },
   },
   {
+    version: '0.3.2',
     date: '2026-12-29',
     id: 'changelog-2026-12-29-site-alignment',
     title: {
@@ -73,6 +110,7 @@ const entries: ChangelogEntry[] = [
     },
   },
   {
+    version: '0.3.1',
     date: '2026-12-29',
     id: 'changelog-2026-12-29-study-map-list',
     title: {
@@ -100,6 +138,7 @@ const entries: ChangelogEntry[] = [
     },
   },
   {
+    version: '0.3.0',
     date: '2026-12-27',
     id: 'changelog-2026-12-27-graph-navigation',
     title: {
@@ -131,6 +170,7 @@ const entries: ChangelogEntry[] = [
     },
   },
   {
+    version: '0.2.0',
     date: '2026-12-27',
     id: 'changelog-2026-12-27-quartz-graph',
     title: {
@@ -160,6 +200,7 @@ const entries: ChangelogEntry[] = [
     },
   },
   {
+    version: '0.1.0',
     date: '2026-12-27',
     title: {
       en: 'Complete initial edition',
@@ -210,6 +251,17 @@ const entries: ChangelogEntry[] = [
     },
   },
 ];
+
+if (entries[0]?.version !== version) throw new Error('Latest changelog version must match package.json');
+for (const [index, entry] of entries.entries()) {
+  if (!/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(entry.version)) {
+    throw new Error('Invalid version ' + entry.version);
+  }
+  const previous = entries[index + 1];
+  const [x, y, z] = previous ? previous.version.split('.').map(Number) : [0, 0, 0];
+  const allowed = previous ? [`${x}.${y}.${z+1}`, `${x}.${y+1}.0`, `${x+1}.0.0`] : ['0.1.0'];
+  if (!allowed.includes(entry.version)) throw new Error('Invalid version step at ' + entry.version);
+}
 ---
 
 <div class="page-head">
@@ -228,13 +280,6 @@ const entries: ChangelogEntry[] = [
   class="changelog"
   aria-label={isZh ? '更新日志条目' : 'Changelog entries'}
 >
-  <p class="note changelog-hint">
-    {
-      isZh
-        ? '点击任一条目展开全部更新细节，再次点击即可收起。'
-        : 'Select an entry to expand all update details, and select it again to collapse.'
-    }
-  </p>
   <ol class="timeline">
     {
       entries.map((entry) => (
@@ -243,7 +288,7 @@ const entries: ChangelogEntry[] = [
             <summary class="timeline-summary">
               <span class="timeline-heading">
                 <span class="timeline-meta">
-                  <time datetime={entry.date}>{entry.date}</time>
+                  <strong>v{entry.version}</strong> · <time datetime={entry.date}>{entry.date}</time>
                 </span>
                 <span class="timeline-title">{entry.title[lang]}</span>
                 <span class="timeline-brief">{entry.summary[lang]}</span>
@@ -267,11 +312,6 @@ const entries: ChangelogEntry[] = [
 </section>
 
 <style>
-  .changelog-hint {
-    margin: 0 0 1rem;
-    max-width: none;
-  }
-
   .timeline {
     --timeline-pad: 1.9rem;
     --timeline-line-x: 0.55rem;

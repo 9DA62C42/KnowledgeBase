@@ -507,10 +507,10 @@ Routes (7 views × 2 locales = 14 routes):
   `items` (the full detail list) for English and Simplified Chinese.
 - The page renders a Git-style timeline: a continuous connector line links the dated entry nodes,
   and each entry is a native `<details>`/`<summary>` disclosure that starts collapsed. The closed
-  summary shows date, title, and concise summary; clicking or pressing Enter/Space expands the full
+  summary shows version, date, title, and concise summary; clicking or pressing Enter/Space expands the full
   item list, and the connector line stays continuous across collapsed and expanded states. Do not
   add `open` by default or replace the native disclosure with script-only controls.
-- The newest entry (`2026-12-29`, id `changelog-2026-12-29-site-alignment`) records the
+- The alignment entry (`2026-12-29`, id `changelog-2026-12-29-site-alignment`) records the
   site-wide visual alignment and hierarchy pass across directories, course/Study Map lists, note
   pages, search, graphs, and bilingual Info pages; the previous entry (`2026-12-29`, id
   `changelog-2026-12-29-study-map-list`) records the Study Map list cleanup and alignment
@@ -628,11 +628,27 @@ npm run hooks:install    # install scripts/git-hooks/pre-commit into .git/hooks/
   `scripts/validate.mjs`, the Info guidance pages in both languages, `README.md`, this file, and the
   changelog together. Keep wording truthful: project-attributed, local-source, aggregate.
 
+## Versioning
+
+Start at `0.1.0`. Use three numeric SemVer components `X.Y.Z`. The coordinating AI
+updates the version once per changelog entry, starting from the previous entry.
+Use the highest applicable change within one entry. Each entry needs a unique version, even on the same day. Rechecks, parallel agents and
+token refreshes do not trigger additional bumps.
+
+- **Patch** automatically increments Z for small edits, attribution, styling and bug fixes.
+- **Minor** automatically increments Y and resets Z to zero for new features, notes or courses.
+- **Major** increments X and resets Y and Z to zero only on the owner's explicit instruction.
+  Flag incompatible changes for the owner before proceeding.
+
+Run `npm version <target> --no-git-tag-version --ignore-scripts` with the exact target
+to sync package.json and package-lock.json. Use the latest version for the newest entry in
+`src/components/info/InfoChangelog.astro`. Keep historical versions unchanged.
+Run `npm run check` before handoff.
+
 ## Contributor credit
 
-`src/data/contributors.json` is the single shared source for both Contributors views. The committed
-baseline is `{ "schemaVersion": 1, "contributors": [] }`, and both language pages show a truthful,
-concise empty state until a real entry is verified.
+`src/data/contributors.json` supplies the public credits for both languages. When the list is
+empty, both pages show an empty state.
 
 To add a consenting public credit:
 

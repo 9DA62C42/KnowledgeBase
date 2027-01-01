@@ -345,7 +345,7 @@ npm run hooks:install     # install local Git pre-commit hook`;
             <strong>进行聚焦的修改。</strong>{' '}
             你可以按现有内容、来源与授权要求自行创建原创笔记和插图。修改对应的文件，保持 id
             与锚点稳定；修改 Info 时同步更新英文与简体中文，并为读者可见改动在{' '}
-            <code>src/components/info/InfoChangelog.astro</code> 添加带日期的条目。
+            <code>src/components/info/InfoChangelog.astro</code> 添加带版本号和日期的条目。每条更新记录自动升级一次，小改或修复升 Z，新增功能或笔记升 Y。仅仓库所有者明确要求时升 X。升级时将右侧各段归零。
           </li>
           <li>
             <strong>刷新数据并运行检查（推荐）。</strong> 如使用本地检出，运行{' '}
@@ -397,8 +397,8 @@ npm run hooks:install     # install local Git pre-commit hook`;
             <strong>Make a focused edit.</strong> You can create original notes and illustrations
             following the existing content, source, and license rules. Change the right files, keep
             ids and anchors stable, update English and Simplified Chinese Info copy together, and add
-            a dated entry to <code>src/components/info/InfoChangelog.astro</code> for user-visible
-            changes.
+            a dated, versioned entry to <code>src/components/info/InfoChangelog.astro</code> for user-visible
+            changes. Automatically bump once per changelog entry. Use patch for fixes or small edits, minor for new features or notes, and major only on explicit owner request.
           </li>
           <li>
             <strong>Refresh data and run checks (recommended).</strong> In a local checkout, run{' '}
