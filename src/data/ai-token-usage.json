@@ -4,7 +4,7 @@
   "unit": "tokens",
   "countingStart": "2026-12-25T02:52:00Z",
   "countingStartLocal": "2026-12-25 10:52 UTC+08",
-  "generatedAt": "2026-12-29T04:32:09Z",
+  "generatedAt": "2027-01-01T03:04:32Z",
   "methodologyVersion": 1,
   "sources": [
     {
@@ -21,13 +21,13 @@
       "id": "codex",
       "label": "Codex",
       "sessions": 1,
-      "inputTokens": 71174402,
-      "cachedInputTokens": 69564558,
-      "outputTokens": 152758,
-      "reasoningTokens": 45647,
-      "totalTokens": 71327160
+      "inputTokens": 76004445,
+      "cachedInputTokens": 74272676,
+      "outputTokens": 162284,
+      "reasoningTokens": 45897,
+      "totalTokens": 76166729
     }
   ],
   "totalSessions": 90,
-  "totalTokens": 1466698502
+  "totalTokens": 1471538071
 }

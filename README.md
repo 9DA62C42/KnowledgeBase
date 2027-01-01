@@ -409,14 +409,20 @@ records exist. Tests cover repeated runs (idempotent), empty records, unreadable
 preserving previous data, dedupe and cumulative totals, incremental new sessions,
 concurrency/locking, and sensitive-content exclusion.
 
+## Versioning
+
+The first edition is `0.1.0`. Agents bump the patch for fixes and small edits or the minor
+for new features and notes, once per changelog entry. Only the owner can request a major bump.
+See [Versioning](CONTRIBUTING.md#versioning).
+
 ## Changelog
 
 The bilingual Changelog lives at `/info/changelog/` and `/info/zh/changelog/`. Entries are
 maintained newest-first in a small typed array in `src/components/info/InfoChangelog.astro` and
 render as a Git-style timeline: a continuous connector line links dated entries, and each entry is
-a native `<details>` disclosure that starts collapsed, showing only its date, title, and concise
+a native `<details>` disclosure that starts collapsed, showing its version, date, title, and concise
 summary. Expanding an entry (click, Enter, or Space) reveals the full verified update list; the
-connector line stays intact in both collapsed and expanded states. The newest entry (2026-12-29,
+connector line stays intact in both collapsed and expanded states. The deployment entry (2026-12-29,
 id `changelog-2026-12-29-github-pages`) records the GitHub Pages publishing workflow and its public
 site checks. The same date's `changelog-2026-12-29-site-alignment` entry records visual alignment and
 hierarchy, including numbered-list gutters, long-title wraps, Info tabs and term lists, mobile table
@@ -583,7 +589,7 @@ Internal-only changes may be omitted. Keep English and Simplified Chinese entrie
   coverage factually; keep source, license, and privacy requirements as concise positive guidance.
   The Agent Guide's copyable prompt text lives in `AgentPromptCopy.astro` and stays aligned with
   this documentation in both languages.
-- **Changelog:** add a dated entry (localized `title`, `summary`, and `items`) at the top of the
+- **Changelog:** add a versioned, dated entry (localized `title`, `summary`, and `items`) at the top of the
   typed array in `src/components/info/InfoChangelog.astro` for every reader-facing update, in both
   languages, with only verified completed items and links to affected pages or files. Entries stay
   collapsed by default in the timeline; keep the summary concise and put full details in `items`.

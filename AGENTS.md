@@ -510,6 +510,23 @@ cached/reasoning are subsets, never double-counted. Never hand-edit totals or sp
   code, `src/lib/token-usage.ts`, `TokenUsageSection.astro`, validators, both Info languages,
   docs, and changelog together.
 
+## Versioning
+
+Start at `0.1.0`. Use three numeric SemVer components `X.Y.Z`. The coordinating AI
+updates the version once per changelog entry, starting from the previous entry.
+Use the highest applicable change within one entry. Each entry needs a unique version, even on the same day. Rechecks, parallel agents and
+token refreshes do not trigger additional bumps.
+
+- **Patch** automatically increments Z for small edits, attribution, styling and bug fixes.
+- **Minor** automatically increments Y and resets Z to zero for new features, notes or courses.
+- **Major** increments X and resets Y and Z to zero only on the owner's explicit instruction.
+  Flag incompatible changes for the owner before proceeding.
+
+Run `npm version <target> --no-git-tag-version --ignore-scripts` with the exact target
+to sync package.json and package-lock.json. Use the latest version for the newest entry in
+`src/components/info/InfoChangelog.astro`. Keep historical versions unchanged.
+Run `npm run check` before handoff.
+
 ## Collaboration and handoff
 
 - **Contribution flow:** anyone can create original notes/illustrations under these content,

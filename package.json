@@ -1,6 +1,6 @@
 {
   "name": "knowledgebase",
-  "version": "0.1.0",
+  "version": "0.5.1",
   "private": true,
   "description": "Public, source-backed knowledge base of study guides and reference notes.",
   "type": "module",

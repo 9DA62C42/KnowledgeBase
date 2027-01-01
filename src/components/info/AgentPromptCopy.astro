@@ -40,6 +40,7 @@ const promptText = isZh
 - 请将个人数据、用户主目录路径、凭据、API 密钥、私人导出与会话日志排除在仓库之外；只记录经核实、归属于本项目的 AI Token 用量。
 
 ## 更新日志与 Token 用量
+- 按 CONTRIBUTING.md 的版本规范，每条更新记录独立编号，自动升级一次 X.Y.Z。小改或修复升 Z，新增功能或笔记升 Y 并归零 Z，仅仓库所有者明确要求时升 X 并归零 Y、Z。同步两个 package 文件和更新日志。
 - 每项用户可见改动都要在 src/components/info/InfoChangelog.astro 的 entries 列表最前面添加带日期的条目（中英文同步更新）。
 - 每次更新后都要在 Node 24 下运行 npm run tokens:update。该命令从计数起点 2026-12-25 10:52 UTC+08 开始，把本地归属于当前 checkout 的 OpenCode 与 Codex 记录汇总到 src/data/ai-token-usage.json；其他 Agent/工具、bot 工作区会话以及云端或外部会话不在统计范围内。修改 Token 统计脚本时请运行 npm run tokens:test。
 - 在本地 checkout 中运行 npm run hooks:install 可安装 pre-commit 钩子，在提交时刷新并暂存汇总后的 Token 文件；刷新失败不会阻止提交。
@@ -76,6 +77,7 @@ const promptText = isZh
 - Keep personal data, home-directory paths, credentials, API keys, private exports, and session logs out of the repository; record only verified, project-attributed AI token usage.
 
 ## Changelog and token usage
+- Follow CONTRIBUTING.md versioning once per changelog entry. Automatically bump patch for fixes or small edits and minor for new features or notes. Only bump major on explicit owner request. Sync package.json, package-lock.json and changelog entries.
 - For each user-visible change, prepend a dated entry to the entries list in src/components/info/InfoChangelog.astro, in both English and Simplified Chinese.
 - After every update, run npm run tokens:update with Node 24. It aggregates local OpenCode and Codex records attributable to this checkout into src/data/ai-token-usage.json from the counting start 2026-12-25 10:52 UTC+08; other agents/tools, bot-workspace sessions, and cloud-side or external sessions are not covered. Run npm run tokens:test when changing token tooling.
 - In a local checkout, npm run hooks:install installs the pre-commit hook that refreshes and stages the aggregate token file on commit; a failed refresh does not block commits.
